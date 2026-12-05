@@ -1,0 +1,539 @@
+export default {
+    shelf: {
+        routes: {
+        },
+        views: {
+            calendar: {
+                all: "All titles",
+                empty: "No releases in this period",
+                load_failed: "Failed to load the calendar.",
+                mine: "My shelf",
+                month: "Month",
+                next: "Next",
+                on_shelf: "On my shelf",
+                previous: "Previous",
+                today: "Today",
+                week: "Week",
+            },
+            discover: {
+                batch_failed: "Failed to update the titles.",
+                batch_partial: "{failed} title(s) could not be added.",
+                batch_want: "Want to Watch ({count})",
+                batch_watched: "Watched ({count})",
+                choose: "Choose",
+                country: "Country",
+                from_sources: "From the data sources",
+                in_library: "Already in the library",
+                load_failed: "Failed to load the titles.",
+                provider_errors: "Could not reach: {providers}",
+                search: "Search series, films, anime...",
+                seasons: {
+                    fall: "Autumn (Oct)",
+                    spring: "Spring (Apr)",
+                    summer: "Summer (Jul)",
+                    winter: "Winter (Jan)",
+                },
+                select: "Select several",
+                tabs: {
+                    anime_season: "Anime Season",
+                    country: "By Country",
+                    library: "Library",
+                    search: "Search Results",
+                    trending: "Trending",
+                    year: "By Year",
+                },
+                type: "Type",
+                want: "Want to watch",
+                watched: "Watched",
+                year: "Year",
+            },
+            home: {
+                add: "Find Titles",
+                all: "All ({count})",
+                continue: "Continue Watching",
+                empty: "Your shelf is empty. Find titles to add.",
+                favorite: "Favourites",
+                load_failed: "Failed to load your shelf.",
+                mark_watched: "Mark as watched",
+                mark_watched_confirmation: {
+                    cancel: "Cancelled",
+                    message: "Mark every released episode of {name} as watched?",
+                    title: "Mark as Watched",
+                },
+                next: "Next: {label}",
+                plus_one: "Watched the next episode",
+                plus_one_done: "{name}: one more episode watched.",
+                save_failed: "Failed to save.",
+                search: "Search my shelf",
+                type: "Type",
+                updates: "New This Week",
+            },
+            person: {
+                in_library: "In the Library",
+                load_failed: "Failed to load the person.",
+                other_works: "Other Works",
+            },
+            title_detail: {
+                add_first: "Add the title to your shelf to tick episodes.",
+                add_season: "Add Season",
+                admin: {
+                    delete: "Delete Title",
+                    edit: "Edit Title",
+                    merge: "Merge a Duplicate",
+                    sync: "Sync from Sources",
+                    upload_banner: "Upload Banner",
+                    upload_poster: "Upload Poster",
+                },
+                credits: "Cast & Crew",
+                delete_confirmation: {
+                    cancel: "Delete title cancelled",
+                    message: "Delete this title? Everyone's records of it are removed too.",
+                    title: "Delete Title",
+                },
+                delete_run: "Delete Watch",
+                delete_run_confirmation: {
+                    cancel: "Delete watch cancelled",
+                    message: "Delete this watch and its episode records?",
+                    title: "Delete Watch",
+                },
+                edit_season: "Edit Season",
+                episodes: "Episodes",
+                favorite: "Favourite",
+                load_failed: "Failed to load the title.",
+                manage: "Manage",
+                minutes: "{count} min",
+                new_run: "Watch Again",
+                no_episodes: "No episodes yet",
+                note: "My note",
+                primary: "Primary",
+                progress: "Watched {count}/{total} · {released} out",
+                rating: "My rating",
+                released: "Out: {count}/{total}",
+                report_release: "Report New Release",
+                run: "Watch",
+                run_no: "Watch {no}",
+                save_failed: "Failed to save.",
+                season: "Season {no}",
+                set_primary: "Make Primary",
+                sources: "Data Sources",
+                want: "Want to Watch",
+                watched: "Watched",
+                watched_confirmation: {
+                    cancel: "Cancelled",
+                    message: "Mark every released episode as watched?",
+                    title: "Mark as Watched",
+                },
+            },
+        },
+        components: {
+            create_shelf_title_dialog: {
+                buttons: {
+                    create: "Create",
+                },
+                confirmation: {
+                    cancel: "Create title cancelled",
+                    message: "Create this title?",
+                    title: "Create Title",
+                },
+                create_failed: "Failed to create the title.",
+                title: "Create Title",
+                validation_failed: "Please check the form.",
+            },
+            edit_shelf_season_dialog: {
+                buttons: {
+                    delete: "Delete Season",
+                    save: "Save",
+                },
+                delete_confirmation: {
+                    cancel: "Delete season cancelled",
+                    message: "Delete this season, its episodes and everyone's episode records of it?",
+                    title: "Delete Season",
+                },
+                delete_failed: "Failed to delete the season.",
+                save_failed: "Failed to save the season.",
+                title_create: "Add Season",
+                title_edit: "Edit Season",
+                units: "Episodes",
+                validation_failed: "Please check the season and its episodes.",
+            },
+            edit_shelf_title_dialog: {
+                buttons: {
+                    edit: "Save",
+                },
+                confirmation: {
+                    cancel: "Edit title cancelled",
+                    message: "Save the changes? Changed fields are locked against provider syncs.",
+                    title: "Edit Title",
+                },
+                edit_failed: "Failed to save the title.",
+                load_failed: "Failed to load the title.",
+                title: "Edit Title",
+                validation_failed: "Please check the form.",
+            },
+            edit_shelf_value_map_dialog: {
+                buttons: {
+                    save: "Save",
+                },
+                form: {
+                    dictionary_value: {
+                        label: "Dictionary Value",
+                    },
+                    source: {
+                        label: "Source Value",
+                    },
+                    status: {
+                        label: "Status",
+                    },
+                },
+                rules: {
+                    dictionary_value_required: "Choose a dictionary value.",
+                    status_required: "Choose a status.",
+                },
+                save_failed: "Failed to save the mapping.",
+                title: "Map Source Value",
+            },
+            import_shelf_title_dialog: {
+                added: "{name} was added to your shelf.",
+                buttons: {
+                    merge: "Add to Selected Title",
+                    new: "Import as New Title",
+                },
+                import_failed: "Failed to import the title.",
+                imported: "Title imported.",
+                message: "The library already has titles named \"{name}\". Is it one of them?",
+                title: "Same Title?",
+            },
+            merge_shelf_titles_dialog: {
+                buttons: {
+                    merge: "Merge",
+                },
+                confirmation: {
+                    cancel: "Merge cancelled",
+                    message: "The chosen title is merged into this one and deleted. Its sources, seasons, credits, pictures and everyone's records move here. Continue?",
+                    title: "Merge Titles",
+                },
+                merge_failed: "Failed to merge the titles.",
+                message: "Choose the duplicate to merge into \"{name}\".",
+                placeholder: "Search a title",
+                title: "Merge a Duplicate",
+            },
+            person_chip: {
+                open: "Open {name}",
+            },
+            poster_card: {
+                favorite: "Favourite",
+                not_in_library: "New",
+                open: "Open {name}",
+                progress: "Watched {count}/{total}",
+                released: "{count} out",
+                released_all: "All {total}",
+                released_of: "{count}/{total} out",
+            },
+            poster_wall: {
+                empty: "Nothing here yet",
+                load_more: "Load More",
+            },
+            provider_attribution: {
+                prefix: "Data sources:",
+            },
+            report_shelf_release_dialog: {
+                buttons: {
+                    send: "Send",
+                },
+                form: {
+                    reported_up_to: {
+                        label: "Released up to episode",
+                    },
+                    season: {
+                        label: "Season",
+                    },
+                },
+                rules: {
+                    reported_up_to_required: "Enter the episode.",
+                    season_required: "Choose a season.",
+                },
+                season: "Season {no}",
+                send_failed: "Failed to send the report.",
+                title: "Report a New Release",
+                validation_failed: "Please check the form.",
+            },
+            save_shelf_unit_position_dialog: {
+                buttons: {
+                    save: "Save",
+                },
+                form: {
+                    length: {
+                        label: "Episode length (minutes)",
+                    },
+                    position: {
+                        label: "Stopped at (minutes)",
+                    },
+                },
+                rules: {
+                    position_required: "Enter where you stopped.",
+                },
+                save_failed: "Failed to save the position.",
+                saved: "Position saved.",
+                title: "Where did you stop in {label}?",
+            },
+            shelf_continue_widget: {
+                empty: "Nothing in progress",
+                load_failed: "Failed to load the shelf.",
+                next: "Next: {label}",
+            },
+            shelf_release_report_table: {
+                action: {
+                    accept: {
+                        confirmation: {
+                            cancel: "Accept cancelled",
+                            message: "Mark the season as released up to episode {count}?",
+                            title: "Accept Report",
+                        },
+                    },
+                    failed: "Failed to handle the report.",
+                    reject: {
+                        confirmation: {
+                            cancel: "Reject cancelled",
+                            message: "Reject the report of episode {count}?",
+                            title: "Reject Report",
+                        },
+                    },
+                },
+                column: {
+                    created_at: "Reported At",
+                    handled_at: "Handled At",
+                    released_up_to: "Released Now",
+                    reported_up_to: "Reported Up To",
+                    season_no: "Season",
+                    status: "Status",
+                    title: "Title",
+                },
+                menu: {
+                    accept: "Accept",
+                    reject: "Reject",
+                    view: "Open Title",
+                },
+                metadata_load_failed: "Failed to load the table settings.",
+            },
+            shelf_season_details_form: {
+                form: {
+                    first_release_date: {
+                        label: "First Release",
+                    },
+                    name: {
+                        label: "Name",
+                        placeholder: "e.g. Season 2, Final Season",
+                    },
+                    release_note: {
+                        label: "Release Note",
+                        placeholder: "e.g. New episode every Saturday",
+                    },
+                    release_status: {
+                        label: "Release Status",
+                    },
+                    released_up_to: {
+                        label: "Released Up To",
+                    },
+                    season_no: {
+                        label: "Season No.",
+                    },
+                    unit_count: {
+                        label: "Episodes",
+                    },
+                },
+                rules: {
+                    name: {
+                        max: "At most {max} characters.",
+                    },
+                    release_note: {
+                        max: "At most {max} characters.",
+                    },
+                    season_no: {
+                        required: "Enter the season number.",
+                    },
+                },
+            },
+            shelf_sync_run_table: {
+                column: {
+                    changed_count: "Changed",
+                    failed_count: "Failed",
+                    finished_at: "Finished At",
+                    message: "Errors",
+                    started_at: "Started At",
+                    status: "Status",
+                    title_count: "Titles",
+                    trigger: "Trigger",
+                },
+                metadata_load_failed: "Failed to load the table settings.",
+            },
+            shelf_title_details_form: {
+                fields: {
+                    category: "Category",
+                    country: "Country",
+                    end_date: "End Date",
+                    first_release_date: "First Release",
+                    genres: "Genres",
+                    language: "Language",
+                    length_unit: "Length Unit",
+                    length_value: "Length",
+                    name: "Name",
+                    original_name: "Original Name",
+                    release_status: "Release Status",
+                    summary: "Summary",
+                    total_seasons: "Seasons",
+                    total_units: "Episodes",
+                    type: "Type",
+                    year: "Year",
+                },
+                form: {
+                    category: {
+                        label: "Category",
+                    },
+                    country: {
+                        label: "Country",
+                        placeholder: "Choose a country",
+                    },
+                    end_date: {
+                        label: "End Date",
+                    },
+                    first_release_date: {
+                        label: "First Release",
+                    },
+                    genres: {
+                        label: "Genres",
+                        placeholder: "Choose genres",
+                    },
+                    language: {
+                        label: "Language",
+                        placeholder: "Choose a language",
+                    },
+                    length_minutes: {
+                        label: "Length per Episode (minutes)",
+                    },
+                    name: {
+                        label: "Name",
+                        placeholder: "Enter the name",
+                    },
+                    original_name: {
+                        label: "Original Name",
+                        placeholder: "Name in its own language",
+                    },
+                    release_status: {
+                        label: "Release Status",
+                    },
+                    summary: {
+                        label: "Summary",
+                    },
+                    total_units: {
+                        label: "Total Episodes",
+                    },
+                    type: {
+                        label: "Type",
+                        placeholder: "Choose a type",
+                    },
+                    unlock_fields: {
+                        hint: "Ticked fields go back to the data sources at the next sync.",
+                        label: "Fields Locked by Hand",
+                    },
+                    year: {
+                        label: "Year",
+                    },
+                },
+                rules: {
+                    category: {
+                        required: "Choose a category.",
+                    },
+                    name: {
+                        max: "At most {max} characters.",
+                        required: "Enter the name.",
+                    },
+                    original_name: {
+                        max: "At most {max} characters.",
+                    },
+                    release_status: {
+                        required: "Choose the release status.",
+                    },
+                    summary: {
+                        max: "At most {max} characters.",
+                    },
+                    type: {
+                        required: "Choose a type.",
+                    },
+                },
+            },
+            shelf_title_table: {
+                action: {
+                    delete: {
+                        confirmation: {
+                            cancel: "Delete title cancelled",
+                            message: "Delete this title? Everyone's records of it are removed too.",
+                            title: "Delete Title",
+                        },
+                        failed: "Failed to delete the title.",
+                    },
+                },
+                column: {
+                    country: "Country",
+                    name: "Name",
+                    poster: "Poster",
+                    primary_provider: "Primary Source",
+                    release_status: "Release Status",
+                    released: "Released",
+                    type: "Type",
+                    updated_at: "Updated At",
+                    year: "Year",
+                },
+                menu: {
+                    delete: "Delete",
+                    edit: "Edit",
+                    merge: "Merge a Duplicate",
+                    view: "Open",
+                },
+                metadata_load_failed: "Failed to load the table settings.",
+                toolbar: {
+                    create: "Create Title",
+                },
+            },
+            shelf_unit_table: {
+                add: "Add Episode",
+                column: {
+                    label: "Label",
+                    length_minutes: "Minutes",
+                    name: "Name",
+                    order: "#",
+                    release_at: "Release Time",
+                    unit_no: "No.",
+                    variant: "Kind",
+                },
+                remove: "Remove ({count})",
+                rules: {
+                    name_max: "At most {max} characters.",
+                    unit_no: "The number cannot be negative.",
+                },
+            },
+            shelf_value_map_table: {
+                column: {
+                    dictionary_value: "Dictionary Value",
+                    external_label: "Source Label",
+                    external_value: "Source Value",
+                    hit_count: "Hits",
+                    kind: "Kind",
+                    provider: "Source",
+                    status: "Status",
+                    updated_at: "Updated At",
+                },
+                menu: {
+                    edit: "Map",
+                },
+                metadata_load_failed: "Failed to load the table settings.",
+            },
+            unit_grid: {
+                mark_up_to: "Watched up to here",
+                release_on: "Out on {date}",
+                save_position: "Save where I stopped",
+                unreleased: "Not out yet",
+                watched: "Watched",
+            },
+        },
+    },
+};

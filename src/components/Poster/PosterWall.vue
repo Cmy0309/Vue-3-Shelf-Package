@@ -1,0 +1,50 @@
+<template>
+    <!-- A wall of poster cards; paging comes from the backend (load more / page change is emitted). -->
+    <ASpin :spinning="loading">
+        <div v-if="items.length" class="shelf_poster_wall" :style="{ gridTemplateColumns: `repeat(auto-fill, minmax(${minWidth}px, 1fr))` }">
+            <PosterCard v-for="item in items" :key="item.key ?? item.id" :card="item" :type-options="typeOptions" :status-options="statusOptions" :compact="compact" @open="emit('open', item)">
+                <template v-if="$slots.actions" #actions="{ card }">
+                    <slot name="actions" :card="card" />
+                </template>
+                <template v-if="$slots.extra" #extra="{ card }">
+                    <slot name="extra" :card="card" />
+                </template>
+            </PosterCard>
+        </div>
+        <AEmpty v-else-if="!loading" :description="emptyText || $t('shelf.components.poster_wall.empty')" />
+        <div v-if="hasMore" class="shelf_poster_wall_more">
+            <AButton :loading="loading" @click="emit('load-more')">{{ $t('shelf.components.poster_wall.load_more') }}</AButton>
+        </div>
+    </ASpin>
+</template>
+
+<script setup>
+import { Button as AButton, Empty as AEmpty, Spin as ASpin } from 'ant-design-vue';
+import PosterCard from './PosterCard.vue';
+
+defineProps({
+    items: { type: Array, default: () => [] },
+    loading: { type: Boolean, default: false },
+    hasMore: { type: Boolean, default: false },
+    emptyText: { type: String, default: '' },
+    typeOptions: { type: Array, default: () => [] },
+    statusOptions: { type: Array, default: () => [] },
+    minWidth: { type: Number, default: 150 },
+    compact: { type: Boolean, default: false },
+});
+
+const emit = defineEmits(['open', 'load-more']);
+</script>
+
+<style lang="scss" scoped>
+.shelf_poster_wall {
+    display: grid;
+    gap: 14px;
+}
+
+.shelf_poster_wall_more {
+    display: flex;
+    justify-content: center;
+    margin-top: 16px;
+}
+</style>
