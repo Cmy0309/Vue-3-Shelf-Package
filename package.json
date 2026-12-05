@@ -1,0 +1,41 @@
+{
+    "name": "@plugin-platform/shelf-ui",
+    "version": "1.0.0",
+    "type": "module",
+    "description": "Shelf UI: personal watch history (local only).",
+    "private": true,
+    "license": "UNLICENSED",
+    "pluginPlatform": {
+        "api": "^1.0.0"
+    },
+    "scripts": {
+        "build": "vite build",
+        "validate": "plugin-build-validate"
+    },
+    "devDependencies": {
+        "@plugin-platform/plugin-build-config": "workspace:*",
+        "vite": "^7.0.6"
+    },
+    "peerDependenciesMeta": {
+        "@plugin-platform/core-ui": {
+            "optional": true
+        }
+    },
+    "peerDependencies": {
+        "vue": "^3.5.18",
+        "@opentiny/vue": "^3.26.0",
+        "@opentiny/vue-locale": "^3.26.0",
+        "@opentiny/vue-icon": "^3.26.0",
+        "ant-design-vue": "^4.2.1",
+        "@ant-design/icons-vue": "^7.0.1",
+        "vue-i18n": "^11.1.11",
+        "vue-router": "^4.5.1",
+        "pinia": "^3.0.3",
+        "@plugin-platform/core-ui": "^1.2.0"
+    },
+    "files": [
+        "src",
+        "dist",
+        "README.md"
+    ]
+}

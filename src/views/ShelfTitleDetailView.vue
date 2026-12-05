@@ -1,0 +1,425 @@
+<template>
+    <div v-if="checkPermission('shelf_title:view')" class="shelf_title_detail">
+        <ASpin :spinning="pageLoading">
+            <template v-if="title">
+                <BannerHero :name="title.name" :subtitle="title.original_name !== title.name ? title.original_name : ''" :poster-url="title.poster_url" :banner-url="title.banner_url ?? title.backdrop_url">
+                    <template #meta>
+                        <ATag v-if="title.type" color="blue">{{ label(title.type, options.type_all) }}</ATag>
+                        <ATag v-if="title.year">{{ title.year }}</ATag>
+                        <ATag v-if="title.country">{{ label(title.country, options.country) }}</ATag>
+                        <ATag v-if="title.release_status" :color="title.release_status === 'ongoing' ? 'green' : 'default'">{{ label(title.release_status, options.release_status) }}</ATag>
+                        <ATag v-for="genre in title.genres" :key="genre" color="purple">{{ label(genre, options.genre) }}</ATag>
+                        <ATag v-if="title.length_value && title.length_unit === 'second'">{{ $t('shelf.views.title_detail.minutes', { count: Math.round(title.length_value / 60) }) }}</ATag>
+                    </template>
+                    <template #actions>
+                        <template v-if="!record && checkPermission('shelf_record:create')">
+                            <AButton type="primary" @click="saveRecord({ status: 'interested' })"><PlusOutlined /> {{ $t('shelf.views.title_detail.want') }}</AButton>
+                            <AButton @click="handleMarkWatched"><CheckOutlined /> {{ $t('shelf.views.title_detail.watched') }}</AButton>
+                        </template>
+                        <template v-if="record && canEditRecord">
+                            <ASelect :value="record.user_title.status" :options="options.user_title_status ?? []" style="width: 130px" @change="(status) => saveRecord({ status })" />
+                            <ARate :value="(record.user_title.rating ?? 0) / 2" allow-half :aria-label="$t('shelf.views.title_detail.rating')" @change="(value) => saveRecord({ rating: value ? Math.round(value * 2) : null })" />
+                            <AButton :aria-label="$t('shelf.views.title_detail.favorite')" @click="saveRecord({ is_favorite: !record.user_title.is_favorite })">
+                                <HeartFilled v-if="record.user_title.is_favorite" style="color: #eb2f96" />
+                                <HeartOutlined v-else />
+                            </AButton>
+                            <AButton v-if="record.user_title.status !== 'completed'" @click="handleMarkWatched"><CheckOutlined /> {{ $t('shelf.views.title_detail.watched') }}</AButton>
+                        </template>
+                        <ADropdown v-if="adminActions.length">
+                            <AButton><SettingOutlined /> {{ $t('shelf.views.title_detail.manage') }}</AButton>
+                            <template #overlay>
+                                <AMenu @click="({ key }) => handleAdminAction(key)">
+                                    <AMenuItem v-for="action in adminActions" :key="action">{{ $t(`shelf.views.title_detail.admin.${action}`) }}</AMenuItem>
+                                </AMenu>
+                            </template>
+                        </ADropdown>
+                    </template>
+                </BannerHero>
+
+                <p v-if="title.summary" class="shelf_title_detail_summary">{{ title.summary }}</p>
+
+                <!-- My watch runs: each rewatch is a run; the grid shows the current run. -->
+                <section v-if="record" class="shelf_title_detail_section">
+                    <div class="shelf_title_detail_runs">
+                        <span>{{ $t('shelf.views.title_detail.run') }}</span>
+                        <ASelect v-model:value="runId" :options="runOptions" style="width: 220px" @change="handleRunChange" />
+                        <span v-if="currentRun" class="shelf_title_detail_progress">
+                            {{ $t('shelf.views.title_detail.progress', { count: currentRun.progress.progress_count, total: currentRun.progress.progress_total, released: currentRun.progress.released_total }) }}
+                        </span>
+                        <template v-if="canEditRecord">
+                            <AButton size="small" @click="handleStartRun">{{ $t('shelf.views.title_detail.new_run') }}</AButton>
+                            <ASelect v-if="currentRun" :value="currentRun.status" :options="options.run_status ?? []" size="small" style="width: 120px" @change="(status) => handleUpdateRun({ status })" />
+                            <AButton v-if="currentRun && checkPermission('shelf_record:delete')" size="small" danger @click="handleDeleteRun">{{ $t('shelf.views.title_detail.delete_run') }}</AButton>
+                        </template>
+                    </div>
+                    <ATextarea
+                        v-if="canEditRecord"
+                        v-model:value="note"
+                        :rows="2"
+                        :maxlength="2000"
+                        :placeholder="$t('shelf.views.title_detail.note')"
+                        class="shelf_title_detail_note"
+                        @blur="note !== (record.user_title.note ?? '') && saveRecord({ note })"
+                    />
+                </section>
+
+                <section class="shelf_title_detail_section">
+                    <div class="shelf_title_detail_heading">
+                        <h3>{{ $t('shelf.views.title_detail.episodes') }}</h3>
+                        <AButton v-if="checkPermission('shelf_title:edit')" size="small" @click="openSeasonDialog(null)"><PlusOutlined /> {{ $t('shelf.views.title_detail.add_season') }}</AButton>
+                        <AButton v-if="checkPermission('shelf_release_report:create') && seasons.length" size="small" @click="openReportDialog">{{ $t('shelf.views.title_detail.report_release') }}</AButton>
+                    </div>
+                    <ATabs v-if="seasons.length" v-model:activeKey="seasonTab">
+                        <ATabPane v-for="season in seasons" :key="season.id" :tab="seasonLabel(season)">
+                            <div class="shelf_title_detail_season_info">
+                                <span>{{ $t('shelf.views.title_detail.released', { count: season.released_up_to ?? 0, total: season.unit_count ?? '?' }) }}</span>
+                                <span v-if="season.release_note">· {{ season.release_note }}</span>
+                                <span v-if="season.first_release_date">· {{ season.first_release_date }}</span>
+                                <AButton v-if="checkPermission('shelf_title:edit')" size="small" type="link" @click="openSeasonDialog(season)">{{ $t('shelf.views.title_detail.edit_season') }}</AButton>
+                            </div>
+                            <UnitGrid :units="season.units" :logs="currentLogs" :editable="Boolean(currentRun) && canEditRecord" @toggle="handleToggleUnit" @mark-up-to="handleMarkUpTo" @position="openPositionDialog" />
+                            <div v-if="!record && checkPermission('shelf_record:create')" class="shelf_title_detail_hint">{{ $t('shelf.views.title_detail.add_first') }}</div>
+                        </ATabPane>
+                    </ATabs>
+                    <AEmpty v-else :description="$t('shelf.views.title_detail.no_episodes')" />
+                </section>
+
+                <section v-if="credits.length" class="shelf_title_detail_section">
+                    <h3>{{ $t('shelf.views.title_detail.credits') }}</h3>
+                    <div class="shelf_title_detail_credits">
+                        <PersonChip v-for="credit in credits" :key="credit.id" :person="credit" :role-options="options.credit_role" @open="openPerson(credit.person_id)" />
+                    </div>
+                </section>
+
+                <section v-if="externalIds.length" class="shelf_title_detail_section">
+                    <h3>{{ $t('shelf.views.title_detail.sources') }}</h3>
+                    <div v-for="source in externalIds" :key="source.id" class="shelf_title_detail_source">
+                        <a v-if="source.url" :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.provider_label }} #{{ source.external_id }}</a>
+                        <span v-else>{{ source.provider_label }} #{{ source.external_id }}</span>
+                        <ATag v-if="title.primary_provider === source.provider" color="gold">{{ $t('shelf.views.title_detail.primary') }}</ATag>
+                        <ATag v-if="source.sync_status" :color="source.sync_status === 'success' ? 'green' : 'red'">{{ source.sync_status }}</ATag>
+                        <span v-if="source.last_synced_at" class="shelf_title_detail_muted">{{ $d(source.last_synced_at, 'long') }}</span>
+                        <AButton v-if="checkPermission('shelf_title:sync') && title.primary_provider !== source.provider" size="small" type="link" @click="handleSetPrimary(source.provider)">{{ $t('shelf.views.title_detail.set_primary') }}</AButton>
+                    </div>
+                </section>
+
+                <ProviderAttribution :items="attributions" />
+            </template>
+        </ASpin>
+
+        <EditShelfTitleDialog v-if="checkPermission('shelf_title:edit')" v-model="dialogStates.edit.visible" :data="dialogStates.edit.data" @success="reload" />
+        <EditShelfSeasonDialog v-if="checkPermission('shelf_title:edit')" v-model="dialogStates.season.visible" :data="dialogStates.season.data" @success="reload" />
+        <MergeShelfTitlesDialog v-if="checkPermission('shelf_title:merge')" v-model="dialogStates.merge.visible" :data="dialogStates.merge.data" @success="reload" />
+        <ReportShelfReleaseDialog v-if="checkPermission('shelf_release_report:create')" v-model="dialogStates.report.visible" :data="dialogStates.report.data" />
+        <SaveShelfUnitPositionDialog v-if="canEditRecord" v-model="dialogStates.position.visible" :data="dialogStates.position.data" @success="applyResult" />
+        <input ref="fileInputRef" type="file" accept="image/*" hidden @change="handleFileChosen" />
+    </div>
+    <div v-else>
+        <NoPermission />
+    </div>
+</template>
+
+<script setup>
+import { computed, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
+import {
+    Button as AButton,
+    Dropdown as ADropdown,
+    Empty as AEmpty,
+    Menu as AMenu,
+    MenuItem as AMenuItem,
+    Rate as ARate,
+    Select as ASelect,
+    Spin as ASpin,
+    TabPane as ATabPane,
+    Tabs as ATabs,
+    Tag as ATag,
+    Textarea as ATextarea,
+} from 'ant-design-vue';
+import { CheckOutlined, HeartFilled, HeartOutlined, PlusOutlined, SettingOutlined } from '@ant-design/icons-vue';
+import { checkPermission, getI18nInstance, getLabelFromValue, getRouterInstance, NoPermission, StatusCodes, useConfirmDialog, useDialogManager, useLoading, useMessage } from '@plugin-platform/core-ui';
+import BannerHero from '../components/Poster/BannerHero.vue';
+import PersonChip from '../components/Poster/PersonChip.vue';
+import ProviderAttribution from '../components/Poster/ProviderAttribution.vue';
+import UnitGrid from '../components/Poster/UnitGrid.vue';
+import EditShelfTitleDialog from '../components/ContainerDialog/EditShelfTitleDialog.vue';
+import EditShelfSeasonDialog from '../components/ContainerDialog/EditShelfSeasonDialog.vue';
+import MergeShelfTitlesDialog from '../components/ContainerDialog/MergeShelfTitlesDialog.vue';
+import ReportShelfReleaseDialog from '../components/ContainerDialog/ReportShelfReleaseDialog.vue';
+import SaveShelfUnitPositionDialog from '../components/ContainerDialog/SaveShelfUnitPositionDialog.vue';
+import { useShelfOptions } from '../composables/useShelfOptions';
+import {
+    deleteShelfRun,
+    deleteShelfTitle,
+    getShelfTitleById,
+    markShelfTitleWatched,
+    markShelfUnitsUpTo,
+    saveShelfUserTitle,
+    setShelfCurrentRun,
+    setShelfPrimaryProvider,
+    startShelfRun,
+    syncShelfTitle,
+    toggleShelfUnit,
+    updateShelfRun,
+    uploadShelfTitleImage,
+} from '../api';
+
+const route = useRoute();
+const router = getRouterInstance();
+const i18n = getI18nInstance();
+const message = useMessage();
+const loading = useLoading();
+const confirm = useConfirmDialog();
+const { options, loadOptions } = useShelfOptions();
+const { dialogStates, openEditDialog, openSeasonDialog: openSeason, openMergeDialog, openReportDialog: openReport, openPositionDialog: openPosition } = useDialogManager(['edit', 'season', 'merge', 'report', 'position']);
+
+const titleId = computed(() => route.params.title_id ?? null);
+
+const pageLoading = ref(false);
+const title = ref(null);
+const seasons = ref([]);
+const credits = ref([]);
+const externalIds = ref([]);
+const attributions = ref([]);
+const record = ref(null);
+const runId = ref(null);
+const seasonTab = ref(null);
+const note = ref('');
+const fileInputRef = ref();
+const uploadKind = ref('poster');
+
+const label = (value, list) => getLabelFromValue(value, list ?? []) || value;
+
+const canEditRecord = computed(() => checkPermission('shelf_record:edit'));
+
+const currentRun = computed(() => record.value?.runs?.find((run) => run.id === runId.value) ?? null);
+
+const currentLogs = computed(() => (runId.value ? (record.value?.logs?.[runId.value] ?? {}) : {}));
+
+const runOptions = computed(() =>
+    (record.value?.runs ?? []).map((run) => ({
+        value: run.id,
+        label: `${i18n.global.t('shelf.views.title_detail.run_no', { no: run.run_no })} · ${label(run.status, options.value.run_status)}`,
+    })),
+);
+
+const adminActions = computed(() =>
+    [
+        checkPermission('shelf_title:edit') && 'edit',
+        checkPermission('shelf_title:edit') && 'upload_poster',
+        checkPermission('shelf_title:edit') && 'upload_banner',
+        checkPermission('shelf_title:sync') && externalIds.value.length && 'sync',
+        checkPermission('shelf_title:merge') && 'merge',
+        checkPermission('shelf_title:delete') && 'delete',
+    ].filter(Boolean),
+);
+
+const seasonLabel = (season) => season.name || i18n.global.t('shelf.views.title_detail.season', { no: season.season_no });
+
+const applyRecord = (value) => {
+    record.value = value;
+    note.value = value?.user_title?.note ?? '';
+    const current = value?.user_title?.current_run_id ?? null;
+    runId.value = value?.runs?.some((run) => run.id === runId.value) ? runId.value : current;
+};
+
+const load = async () => {
+    if (!titleId.value) return;
+    pageLoading.value = true;
+    try {
+        const result = await getShelfTitleById({ id: titleId.value });
+        if (result.status === StatusCodes.SUCCESS) {
+            title.value = result.data.title;
+            seasons.value = result.data.seasons ?? [];
+            credits.value = result.data.credits ?? [];
+            externalIds.value = result.data.external_ids ?? [];
+            attributions.value = result.data.attributions ?? [];
+            applyRecord(result.data.record);
+            if (!seasons.value.some((season) => season.id === seasonTab.value)) {
+                const watching = seasons.value.find((season) => season.id === currentRun.value?.season_id);
+                seasonTab.value = (watching ?? seasons.value.find((season) => season.season_no > 0) ?? seasons.value[0])?.id ?? null;
+            }
+        } else {
+            message.error(result.message);
+        }
+    } catch (error) {
+        message.error(error?.message || i18n.global.t('shelf.views.title_detail.load_failed'));
+    } finally {
+        pageLoading.value = false;
+    }
+};
+
+const reload = () => load();
+
+/** Every record write returns { card, record }: the page takes the new record without reloading. */
+const applyResult = (data) => {
+    if (data?.record !== undefined) applyRecord(data.record);
+    if (data?.card) title.value = { ...title.value, ...data.card };
+};
+
+const run = async (request, payload, { success = false } = {}) => {
+    loading.show();
+    try {
+        const result = await request(payload);
+        if (result.status === StatusCodes.SUCCESS) {
+            applyResult(result.data);
+            if (success && result.message) message.success(result.message);
+
+            return result.data;
+        }
+        message.error(result.message);
+    } catch (error) {
+        message.error(error?.message || i18n.global.t('shelf.views.title_detail.save_failed'));
+    } finally {
+        loading.hide();
+    }
+
+    return null;
+};
+
+const saveRecord = (input) => run(saveShelfUserTitle, { title_id: title.value.id, ...input });
+
+const handleMarkWatched = async () => {
+    if (!(await confirm.confirm(i18n.global.t('shelf.views.title_detail.watched_confirmation.title'), i18n.global.t('shelf.views.title_detail.watched_confirmation.message'), { width: 500 }))) {
+        message.info(i18n.global.t('shelf.views.title_detail.watched_confirmation.cancel'));
+
+        return;
+    }
+    await run(markShelfTitleWatched, { title_id: title.value.id }, { success: true });
+};
+
+const handleRunChange = (value) => run(setShelfCurrentRun, { run_id: value });
+
+const handleStartRun = async () => {
+    const data = await run(startShelfRun, { title_id: title.value.id }, { success: true });
+    if (data?.record) runId.value = data.record.user_title.current_run_id;
+};
+
+const handleUpdateRun = (input) => run(updateShelfRun, { run_id: runId.value, ...input });
+
+const handleDeleteRun = async () => {
+    if (!(await confirm.confirm(i18n.global.t('shelf.views.title_detail.delete_run_confirmation.title'), i18n.global.t('shelf.views.title_detail.delete_run_confirmation.message'), { width: 500 }))) {
+        message.info(i18n.global.t('shelf.views.title_detail.delete_run_confirmation.cancel'));
+
+        return;
+    }
+    runId.value = null;
+    await run(deleteShelfRun, { run_id: currentRun.value?.id ?? record.value?.user_title?.current_run_id }, { success: true });
+};
+
+const handleToggleUnit = (unit, completed) => run(toggleShelfUnit, { run_id: runId.value, unit_id: unit.id, is_completed: completed });
+
+const handleMarkUpTo = (unit) => run(markShelfUnitsUpTo, { run_id: runId.value, unit_id: unit.id });
+
+const openPositionDialog = (unit) => openPosition({ run_id: runId.value, unit, log: currentLogs.value?.[unit.id] ?? null, default_length: title.value?.length_unit === 'second' ? title.value.length_value : null });
+
+const openSeasonDialog = (season) => openSeason({ title_id: title.value.id, season, next_season_no: Math.max(0, ...seasons.value.map((item) => item.season_no)) + 1 });
+
+const openReportDialog = () => openReport({ seasons: seasons.value, season_id: seasonTab.value });
+
+const openPerson = (personId) => {
+    if (personId && checkPermission('shelf_person:view')) router.push({ path: `/shelf_person/${personId}` });
+};
+
+const handleSetPrimary = async (provider) => {
+    if (await run(setShelfPrimaryProvider, { title_id: title.value.id, provider }, { success: true })) reload();
+};
+
+const handleAdminAction = async (action) => {
+    if (action === 'edit') openEditDialog({ id: title.value.id });
+    if (action === 'merge') openMergeDialog({ id: title.value.id, name: title.value.name });
+    if (action === 'upload_poster' || action === 'upload_banner') {
+        uploadKind.value = action === 'upload_poster' ? 'poster' : 'banner';
+        fileInputRef.value?.click();
+    }
+    if (action === 'sync' && (await run(syncShelfTitle, { title_id: title.value.id }, { success: true }))) reload();
+    if (action === 'delete') {
+        if (!(await confirm.confirm(i18n.global.t('shelf.views.title_detail.delete_confirmation.title'), i18n.global.t('shelf.views.title_detail.delete_confirmation.message'), { width: 500 }))) {
+            message.info(i18n.global.t('shelf.views.title_detail.delete_confirmation.cancel'));
+
+            return;
+        }
+        if (await run(deleteShelfTitle, { id: title.value.id }, { success: true })) router.push({ path: '/shelf' });
+    }
+};
+
+const handleFileChosen = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    const formData = new FormData();
+    formData.append('title_id', title.value.id);
+    formData.append('kind', uploadKind.value);
+    formData.append('file', file);
+    if (await run(uploadShelfTitleImage, formData, { success: true })) reload();
+};
+
+watch(titleId, () => {
+    title.value = null;
+    load();
+});
+
+loadOptions();
+load();
+</script>
+
+<style lang="scss" scoped>
+.shelf_title_detail {
+    padding: 16px;
+}
+
+.shelf_title_detail_summary {
+    margin: 14px 2px;
+    white-space: pre-line;
+    color: #555;
+}
+
+.shelf_title_detail_section {
+    margin-top: 18px;
+}
+
+.shelf_title_detail_heading,
+.shelf_title_detail_runs,
+.shelf_title_detail_season_info,
+.shelf_title_detail_source {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+
+    h3 {
+        margin: 0;
+    }
+}
+
+.shelf_title_detail_season_info {
+    margin-bottom: 10px;
+    color: #666;
+}
+
+.shelf_title_detail_note {
+    margin-top: 10px;
+    max-width: 640px;
+}
+
+.shelf_title_detail_progress,
+.shelf_title_detail_muted,
+.shelf_title_detail_hint {
+    color: #888;
+    font-size: 12px;
+}
+
+.shelf_title_detail_hint {
+    margin-top: 8px;
+}
+
+.shelf_title_detail_credits {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.shelf_title_detail_source {
+    padding: 4px 0;
+}
+</style>
