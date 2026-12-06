@@ -4,6 +4,7 @@ import { importShelfTitle } from '../api';
 /**
  * Imports a provider card (all its refs) and optionally puts it on the shelf with a status. When the library has
  * titles of the same name, onDecision({ name, refs, status, candidates }) lets the page open ImportShelfTitleDialog.
+ * Resolves to 'imported', 'decision' or null (nothing was added).
  */
 export function useShelfImport({ onImported, onDecision }) {
     const i18n = getI18nInstance();
@@ -12,7 +13,7 @@ export function useShelfImport({ onImported, onDecision }) {
 
     const importCard = async (card, status = null) => {
         const refs = (card.refs ?? []).slice(0, 10);
-        if (!refs.length) return;
+        if (!refs.length) return null;
 
         loading.show();
         try {
@@ -20,20 +21,24 @@ export function useShelfImport({ onImported, onDecision }) {
             if (result.status !== StatusCodes.SUCCESS) {
                 message.error(result.message);
 
-                return;
+                return null;
             }
             if (result.data.status === 'needs_decision') {
                 onDecision?.({ name: result.data.name ?? card.name, refs, status, candidates: result.data.candidates ?? [] });
 
-                return;
+                return 'decision';
             }
             message.success(i18n.global.t(status ? 'shelf.components.import_shelf_title_dialog.added' : 'shelf.components.import_shelf_title_dialog.imported', { name: card.name }));
             onImported?.(result.data, card);
+
+            return 'imported';
         } catch (error) {
             message.error(error?.message || i18n.global.t('shelf.components.import_shelf_title_dialog.import_failed'));
         } finally {
             loading.hide();
         }
+
+        return null;
     };
 
     return { importCard };

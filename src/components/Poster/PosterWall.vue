@@ -1,6 +1,7 @@
 <template>
     <!-- A wall of poster cards; paging comes from the backend (load more / page change is emitted). -->
-    <div v-loading="loading" class="shelf_poster_wall_root">
+    <!-- The first page masks the wall; a further page masks only the load more row, where the user is looking. -->
+    <div v-loading="loading && !items.length" class="shelf_poster_wall_root">
         <div v-if="items.length" class="shelf_poster_wall" :style="{ gridTemplateColumns: `repeat(auto-fill, minmax(${minWidth}px, 1fr))` }">
             <PosterCard v-for="item in items" :key="item.key ?? item.id" :card="item" :type-options="typeOptions" :status-options="statusOptions" :compact="compact" @open="emit('open', item)">
                 <template v-if="$slots.actions" #actions="{ card }">
@@ -15,8 +16,8 @@
             </PosterCard>
         </div>
         <AEmpty v-else-if="!loading" :description="emptyText || $t('shelf.components.poster_wall.empty')" />
-        <div v-if="hasMore" class="shelf_poster_wall_more">
-            <AButton :loading="loading" @click="emit('load-more')">{{ $t('shelf.components.poster_wall.load_more') }}</AButton>
+        <div v-if="hasMore" v-loading="loading && items.length > 0" class="shelf_poster_wall_more">
+            <AButton :disabled="loading" @click="emit('load-more')">{{ $t('shelf.components.poster_wall.load_more') }}</AButton>
         </div>
     </div>
 </template>
@@ -53,6 +54,8 @@ const emit = defineEmits(['open', 'load-more']);
 .shelf_poster_wall_more {
     display: flex;
     justify-content: center;
+    align-items: center;
+    min-height: 56px;
     margin-top: 16px;
 }
 </style>

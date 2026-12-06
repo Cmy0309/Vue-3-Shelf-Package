@@ -34,6 +34,7 @@
             </template>
         </div>
         <ImportShelfTitleDialog v-if="checkPermission('shelf_title:import')" v-model="decisionDialog.visible" :data="decisionDialog.data" @success="load" />
+        <ShelfTitlePreviewDialog ref="previewDialogRef" v-model="previewDialog.visible" :preview="previewDialog.preview" :loading="previewDialog.loading" :options="options" @import="importPreview" />
     </div>
     <div v-else>
         <NoPermission />
@@ -48,7 +49,9 @@ import { CheckOutlined, PlusOutlined } from '@ant-design/icons-vue';
 import { checkPermission, getI18nInstance, getLabelFromValue, getRouterInstance, NoPermission, StatusCodes, useMessage } from '@plugin-platform/core-ui';
 import PosterWall from '../components/Poster/PosterWall.vue';
 import ImportShelfTitleDialog from '../components/ContainerDialog/ImportShelfTitleDialog.vue';
+import ShelfTitlePreviewDialog from '../components/ContainerDialog/ShelfTitlePreviewDialog.vue';
 import { useShelfImport } from '../composables/useShelfImport';
+import { useShelfTitlePreview } from '../composables/useShelfTitlePreview';
 import { useShelfOptions } from '../composables/useShelfOptions';
 import { getShelfPersonById } from '../api';
 
@@ -103,9 +106,12 @@ const { importCard } = useShelfImport({
 
 const handleImport = (card, status) => importCard(card, status);
 
+const { previewDialogRef, previewDialog, openPreview, importPreview } = useShelfTitlePreview({ openTitle: (id) => openTitle({ id }), importCard });
+
+// Another work not in the library opens a preview of the provider's data; nothing is saved until it is added.
 const handleOpenProvider = (card) => {
     if (card.title_id) openTitle(card);
-    else if (checkPermission('shelf_title:import')) importCard(card, null);
+    else openPreview(card);
 };
 
 watch(personId, load);
