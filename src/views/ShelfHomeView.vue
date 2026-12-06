@@ -19,13 +19,12 @@
             <div class="shelf_home_toolbar">
                 <ASelect v-for="select in toolbarSelects" :key="select.key" :value="select.value" :options="select.options" allow-clear :placeholder="select.placeholder" class="shelf_home_select" @change="(value) => setSelect(select, value)" />
                 <ACheckbox v-model:checked="filters.favorite" @change="reload">{{ $t('shelf.views.home.favorite') }}</ACheckbox>
-                <AInputSearch v-model:value="filters.keyword" allow-clear :placeholder="$t('shelf.views.home.search')" style="width: 220px" @search="reload" />
+                <AInputSearch v-model:value="filters.keyword" allow-clear :placeholder="$t('shelf.views.home.search')" class="shelf_home_search" @search="reload" />
                 <ABadge :dot="filtersCount > 0 || sortsCount > 0" :offset="[-4, 4]">
                     <ToolButton icon="FilterOutlined" :tooltip="$t('core.components.tool_bar.buttons.filter')" @click="openDrawer" />
                 </ABadge>
-                <AButton v-if="checkPermission('shelf_discover:view')" type="primary" class="shelf_home_add" @click="goDiscover">{{ $t('shelf.views.home.add') }}</AButton>
             </div>
-            <PosterWall :items="records" :loading="loading" :has-more="pageNumber < totalPageNumber" :type-options="options.type_all" :status-options="options.user_title_status" :empty-text="$t('shelf.views.home.empty')" @open="openTitle" @load-more="loadMore">
+            <PosterWall :items="records" :loading="loading" :has-more="pageNumber < totalPageNumber" :type-options="options.type_all" :status-options="options.user_title_status" :empty-text="$t('shelf.views.home.empty')" :infinite="options.infinite_scroll !== false" @open="openTitle" @load-more="loadMore">
                 <template #extra="{ card }">
                     <div v-if="card.next_unit" class="shelf_home_next">{{ $t('shelf.views.home.next', { label: unitLabel(card.next_unit) }) }}</div>
                 </template>
@@ -207,8 +206,6 @@ const openTitle = (card) => {
     if (card?.id && checkPermission('shelf_title:view')) router.push({ path: `/shelf_title_detail/${card.id}` });
 };
 
-const goDiscover = () => router.push({ path: '/shelf_discover' });
-
 const handlePlusOne = async (card) => {
     pageLoading.show();
     try {
@@ -270,20 +267,30 @@ refreshAll();
     }
 }
 
+// Selects, favourites, search and the filter button stay on one line.
 .shelf_home_toolbar {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: 10px;
     margin-bottom: 14px;
+    // A narrow window scrolls the row sideways instead of wrapping it.
+    overflow-x: auto;
+    padding: 2px 2px 4px;
 }
 
 .shelf_home_select {
-    width: 150px;
+    flex: 0 1 140px;
+    min-width: 110px;
 }
 
-.shelf_home_add {
-    margin-left: auto;
+.shelf_home_search {
+    flex: 0 1 220px;
+    min-width: 140px;
+}
+
+.shelf_home_toolbar :deep(.ant-checkbox-wrapper) {
+    white-space: nowrap;
 }
 
 .shelf_home_next {

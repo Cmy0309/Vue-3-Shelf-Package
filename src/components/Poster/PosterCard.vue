@@ -14,7 +14,11 @@
                 <div class="shelf_poster_card_meta">
                     <span v-if="card.year">{{ card.year }}</span>
                     <span v-if="typeLabel">{{ typeLabel }}</span>
-                    <span v-if="releaseText">{{ releaseText }}</span>
+                </div>
+                <!-- Episodes out (green when every episode is out) and the episodes that came out today. -->
+                <div v-if="releaseText || card.released_today" class="shelf_poster_card_release">
+                    <ATag v-if="releaseText" :color="releaseComplete ? 'green' : 'blue'">{{ releaseText }}</ATag>
+                    <ATag v-if="card.released_today" color="red">{{ $t('shelf.components.poster_card.released_today', { count: card.released_today }) }}</ATag>
                 </div>
                 <AProgress v-if="showProgress" :percent="progressPercent" :show-info="false" size="small" :stroke-color="progressColor" />
                 <div v-if="showProgress" class="shelf_poster_card_progress">{{ $t('shelf.components.poster_card.progress', { count: card.my.progress_count, total: card.my.progress_total }) }}</div>
@@ -58,6 +62,9 @@ const typeLabel = computed(() => (props.card.type ? getLabelFromValue(props.card
 const statusLabel = computed(() => (props.card.my?.status ? getLabelFromValue(props.card.my.status, props.statusOptions) : ''));
 
 const statusColor = computed(() => STATUS_COLORS[props.card.my?.status] ?? 'default');
+
+// Every episode is out (the title finished airing, or the released count reached the total).
+const releaseComplete = computed(() => props.card.release_complete === true);
 
 const releaseText = computed(() => {
     const { released_units: released, total_units: total } = props.card;
@@ -171,6 +178,19 @@ const progressColor = computed(() => (props.card.my?.status === 'completed' ? '#
     gap: 6px;
     font-size: 12px;
     color: #888;
+}
+
+.shelf_poster_card_release {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 4px 0 2px;
+
+    :deep(.ant-tag) {
+        margin: 0;
+        font-size: 11px;
+        line-height: 18px;
+    }
 }
 
 .shelf_poster_card_progress {

@@ -17,7 +17,7 @@
         <div v-if="tab !== 'search' && tab !== 'library' && tab !== 'trending'" class="shelf_discover_filters">
             <AInputNumber v-if="tab === 'year' || tab === 'anime_season'" v-model:value="params.year" :min="1900" :max="2100" :placeholder="$t('shelf.views.discover.year')" @change="reload" />
             <ASelect v-if="tab === 'anime_season'" v-model:value="params.season" :options="seasonOptions" style="width: 120px" @change="reload" />
-            <ASelect v-if="tab === 'country'" v-model:value="params.country" :options="options.country ?? []" show-search option-filter-prop="label" style="width: 180px" :placeholder="$t('shelf.views.discover.country')" @change="reload" />
+            <ASelect v-if="tab === 'year'" v-model:value="params.country" :options="options.country ?? []" allow-clear show-search option-filter-prop="label" style="width: 180px" :placeholder="$t('shelf.views.discover.country')" @change="reload" />
             <ASelect v-if="tab !== 'anime_season'" v-model:value="params.type" :options="options.type_all ?? []" allow-clear style="width: 140px" :placeholder="$t('shelf.views.discover.type')" @change="reload" />
         </div>
 
@@ -29,7 +29,7 @@
             <h4 class="shelf_discover_heading">{{ $t('shelf.views.discover.from_sources') }}</h4>
         </template>
 
-        <PosterWall :items="items" :loading="loading" :has-more="hasMore" :type-options="options.type_all" :status-options="options.user_title_status" @open="handleOpen" @load-more="loadMore">
+        <PosterWall :items="items" :loading="loading" :has-more="hasMore" :infinite="options.infinite_scroll !== false" :type-options="options.type_all" :status-options="options.user_title_status" @open="handleOpen" @load-more="loadMore">
             <template v-if="selecting" #extra="{ card }">
                 <ACheckbox :checked="isSelected(card)" @click.stop @change="toggleSelected(card)">{{ $t('shelf.views.discover.choose') }}</ACheckbox>
             </template>
@@ -67,7 +67,8 @@ import { useShelfTitlePreview } from '../composables/useShelfTitlePreview';
 import { useShelfOptions } from '../composables/useShelfOptions';
 import { batchMarkShelfTitles, getShelfDiscoverList, getShelfProviderList, searchShelfProviders } from '../api';
 
-const TABS = ['trending', 'anime_season', 'year', 'country', 'library'];
+// By Year also filters by origin country.
+const TABS = ['trending', 'anime_season', 'year', 'library'];
 
 const i18n = getI18nInstance();
 const router = getRouterInstance();

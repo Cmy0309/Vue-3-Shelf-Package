@@ -5,7 +5,7 @@
             <div v-if="progress" class="shelf_episode_picker_progress">{{ $t('shelf.components.episode_picker_dialog.progress', progress) }}</div>
             <ATabs v-if="seasons.length" v-model:activeKey="seasonTab" size="small">
                 <ATabPane v-for="season in seasons" :key="season.id" :tab="seasonLabel(season)">
-                    <UnitGrid :units="season.units" :logs="currentLogs" :editable="canEdit" @toggle="handleToggle" @mark-up-to="handleMarkUpTo" />
+                    <UnitGrid :units="season.units" :logs="currentLogs" :editable="canEdit" legend @toggle="handleToggle" @mark-up-to="handleMarkUpTo" />
                 </ATabPane>
             </ATabs>
             <AEmpty v-else-if="!loading" :description="$t('shelf.components.episode_picker_dialog.no_episodes')" />
