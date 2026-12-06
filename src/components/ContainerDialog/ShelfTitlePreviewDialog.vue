@@ -1,7 +1,7 @@
 <template>
     <!-- A Discover card as its data source describes it. Nothing is saved until the user adds it. -->
     <Dialog ref="dialogRef" v-model="dialogVisible" :title="preview?.name ?? $t('shelf.components.title_preview_dialog.title')" width="760px" @close="emit('close')">
-        <ASpin :spinning="loading">
+        <div v-loading="loading">
             <div v-if="preview" class="shelf_title_preview">
                 <div class="shelf_title_preview_head">
                     <img v-if="preview.poster_url" class="shelf_title_preview_poster" :src="preview.poster_url" :alt="preview.name" referrerpolicy="no-referrer" />
@@ -50,7 +50,7 @@
                     <div v-if="preview.attribution?.notice" class="shelf_title_preview_muted">{{ preview.attribution.notice }}</div>
                 </div>
             </div>
-        </ASpin>
+        </div>
         <template v-if="canImport" #footer>
             <TinyButton :disabled="!preview" @click="emit('import', null)">{{ $t('shelf.components.title_preview_dialog.buttons.add') }}</TinyButton>
             <TinyButton :disabled="!preview" @click="emit('import', 'completed')">{{ $t('shelf.components.title_preview_dialog.buttons.watched') }}</TinyButton>
@@ -62,7 +62,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { Button as TinyButton } from '@opentiny/vue';
-import { Avatar as AAvatar, Spin as ASpin, Tag as ATag } from 'ant-design-vue';
+import { Avatar as AAvatar, Tag as ATag } from 'ant-design-vue';
 import { checkPermission, Dialog, getLabelFromValue } from '@plugin-platform/core-ui';
 
 const emit = defineEmits(['import', 'close']);

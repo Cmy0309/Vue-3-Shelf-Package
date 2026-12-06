@@ -1,6 +1,6 @@
 <template>
     <div v-if="checkPermission('shelf_title:view')" class="shelf_title_detail">
-        <ASpin :spinning="pageLoading">
+        <div v-loading="pageLoading">
             <template v-if="title">
                 <BannerHero :name="title.name" :subtitle="title.original_name !== title.name ? title.original_name : ''" :poster-url="title.poster_url" :banner-url="title.banner_url ?? title.backdrop_url">
                     <template #meta>
@@ -105,7 +105,7 @@
 
                 <ProviderAttribution :items="attributions" />
             </template>
-        </ASpin>
+        </div>
 
         <EditShelfTitleDialog v-if="checkPermission('shelf_title:edit')" v-model="dialogStates.edit.visible" :data="dialogStates.edit.data" @success="reload" />
         <EditShelfSeasonDialog v-if="checkPermission('shelf_title:edit')" v-model="dialogStates.season.visible" :data="dialogStates.season.data" @success="reload" />
@@ -130,7 +130,6 @@ import {
     MenuItem as AMenuItem,
     Rate as ARate,
     Select as ASelect,
-    Spin as ASpin,
     TabPane as ATabPane,
     Tabs as ATabs,
     Tag as ATag,

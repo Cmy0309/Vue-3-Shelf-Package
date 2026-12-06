@@ -1,7 +1,7 @@
 <template>
     <!-- Tick episodes of a title from My Shelf, without opening its page. Same grid and requests as the title page. -->
     <Dialog v-model="dialogVisible" :title="data?.name ?? $t('shelf.components.episode_picker_dialog.title')" width="720px" @close="handleClose">
-        <ASpin :spinning="loading">
+        <div v-loading="loading">
             <div v-if="progress" class="shelf_episode_picker_progress">{{ $t('shelf.components.episode_picker_dialog.progress', progress) }}</div>
             <ATabs v-if="seasons.length" v-model:activeKey="seasonTab" size="small">
                 <ATabPane v-for="season in seasons" :key="season.id" :tab="seasonLabel(season)">
@@ -10,13 +10,13 @@
             </ATabs>
             <AEmpty v-else-if="!loading" :description="$t('shelf.components.episode_picker_dialog.no_episodes')" />
             <div class="shelf_episode_picker_hint">{{ $t('shelf.components.episode_picker_dialog.hint') }}</div>
-        </ASpin>
+        </div>
     </Dialog>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { Empty as AEmpty, Spin as ASpin, TabPane as ATabPane, Tabs as ATabs } from 'ant-design-vue';
+import { Empty as AEmpty, TabPane as ATabPane, Tabs as ATabs } from 'ant-design-vue';
 import { checkPermission, Dialog, getI18nInstance, StatusCodes, useMessage } from '@plugin-platform/core-ui';
 import UnitGrid from '../Poster/UnitGrid.vue';
 import { getShelfTitleById, markShelfUnitsUpTo, startShelfRun, toggleShelfUnit } from '../../api';

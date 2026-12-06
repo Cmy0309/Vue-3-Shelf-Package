@@ -15,7 +15,7 @@
             </ARadioGroup>
         </div>
 
-        <ASpin :spinning="loading">
+        <div v-loading="loading">
             <AEmpty v-if="!loading && !days.length" :description="$t('shelf.views.calendar.empty')" />
             <section v-for="day in days" :key="day.date" class="shelf_calendar_day" :class="{ shelf_calendar_today: day.date === todayKey }">
                 <h4>{{ formatDay(day.date) }}</h4>
@@ -32,7 +32,7 @@
                     </button>
                 </div>
             </section>
-        </ASpin>
+        </div>
     </div>
     <div v-else>
         <NoPermission />
@@ -41,7 +41,7 @@
 
 <script setup>
 import { computed, ref } from 'vue';
-import { Button as AButton, Empty as AEmpty, Radio as ARadio, RadioButton as ARadioButton, RadioGroup as ARadioGroup, Spin as ASpin, Tag as ATag } from 'ant-design-vue';
+import { Button as AButton, Empty as AEmpty, Radio as ARadio, RadioButton as ARadioButton, RadioGroup as ARadioGroup, Tag as ATag } from 'ant-design-vue';
 import { LeftOutlined, RightOutlined } from '@ant-design/icons-vue';
 import { checkPermission, getI18nInstance, getRouterInstance, NoPermission, StatusCodes, useMessage } from '@plugin-platform/core-ui';
 import { getShelfCalendar } from '../api';
