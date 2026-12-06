@@ -24,7 +24,8 @@ function normaliseOptions(data) {
 }
 
 export function useShelfOptions() {
-    const loadOptions = async () => {
+    // retry: a shared request aborted by another page (it navigated away) leaves no options; ask once more.
+    const loadOptions = async (retry = true) => {
         if (Object.keys(options.value).length) return options.value;
         if (!['shelf_title:list', 'shelf_title:view', 'shelf_title:create', 'shelf_title:edit'].some((permission) => checkPermission(permission))) return options.value;
 
@@ -39,6 +40,7 @@ export function useShelfOptions() {
                 pending = null;
             });
         await pending;
+        if (retry && !Object.keys(options.value).length) return loadOptions(false);
 
         return options.value;
     };

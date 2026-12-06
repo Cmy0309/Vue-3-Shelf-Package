@@ -54,7 +54,6 @@ export default {
                 all: "All ({count})",
                 country: "Country",
                 episodes: "Tick episodes",
-                continue: "Continue Watching",
                 empty: "Your shelf is empty. Find titles to add.",
                 favorite: "Favourites",
                 load_failed: "Failed to load your shelf.",
