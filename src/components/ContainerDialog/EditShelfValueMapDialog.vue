@@ -1,6 +1,6 @@
 <template>
     <Dialog ref="dialogRef" v-model="dialogVisible" width="40%" :title="$t('shelf.components.edit_shelf_value_map_dialog.title')" @close="emit('close')">
-        <Form ref="formRef" v-model="form" :rules="rules" name="edit_shelf_value_map" layout="vertical">
+        <Form ref="formRef" v-model="form" :rules="rules" name="edit_shelf_value_map" layout="vertical" :label-col="{ span: 24 }" :wrapper-col="{ span: 24 }">
             <FormItem :label="$t('shelf.components.edit_shelf_value_map_dialog.form.source.label')">
                 <strong>{{ data?.provider }} · {{ data?.external_value }}</strong>
                 <span v-if="data?.external_label"> ({{ data.external_label }})</span>

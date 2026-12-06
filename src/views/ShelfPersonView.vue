@@ -33,7 +33,7 @@
                 </template>
             </template>
         </div>
-        <ImportShelfTitleDialog v-if="checkPermission('shelf_title:import')" v-model="decisionDialog.visible" :data="decisionDialog.data" @success="load" />
+        <ImportShelfTitleDialog v-if="checkPermission('shelf_title:import')" v-model="decisionDialog.visible" :data="decisionDialog.data" @success="handleImported" />
         <ShelfTitlePreviewDialog ref="previewDialogRef" v-model="previewDialog.visible" :preview="previewDialog.preview" :loading="previewDialog.loading" :options="options" @import="importPreview" />
     </div>
     <div v-else>
@@ -96,13 +96,31 @@ const openTitle = (card) => {
     if (id && checkPermission('shelf_title:view')) router.push({ path: `/shelf_title_detail/${id}` });
 };
 
-const { importCard } = useShelfImport({
-    onImported: () => load(),
+// Key of the provider card being added (the same-name decision dialog finishes it later).
+const pendingKey = ref(null);
+
+/** Replaces the provider card by the library card in place: no reload of the whole page. */
+const applyImported = (data, key) => {
+    const card = data?.card;
+    if (!card) return;
+    providerTitles.value = providerTitles.value.map((item) => (item.key === key ? { ...item, ...card, key, title_id: card.id, in_library: true } : item));
+};
+
+const handleImported = (data) => applyImported(data, pendingKey.value);
+
+const { importCard: importProviderCard } = useShelfImport({
+    onImported: (data, card) => applyImported(data, card.key),
     onDecision: (data) => {
         decisionDialog.data = data;
         decisionDialog.visible = true;
     },
 });
+
+const importCard = (card, status) => {
+    pendingKey.value = card.key;
+
+    return importProviderCard(card, status);
+};
 
 const handleImport = (card, status) => importCard(card, status);
 

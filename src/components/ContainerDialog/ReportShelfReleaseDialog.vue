@@ -1,7 +1,7 @@
 <template>
     <!-- "It is out up to episode N": an editor accepts the report on the Release Reports page. -->
     <Dialog ref="dialogRef" v-model="dialogVisible" width="40%" :title="$t('shelf.components.report_shelf_release_dialog.title')" @close="handleCloseDialog">
-        <Form ref="formRef" v-model="form" :rules="rules" name="report_shelf_release" layout="vertical">
+        <Form ref="formRef" v-model="form" :rules="rules" name="report_shelf_release" layout="vertical" :label-col="{ span: 24 }" :wrapper-col="{ span: 24 }">
             <FormItem name="season_id" :label="$t('shelf.components.report_shelf_release_dialog.form.season.label')">
                 <ASelect v-model:value="form.season_id" :options="seasonOptions" />
             </FormItem>

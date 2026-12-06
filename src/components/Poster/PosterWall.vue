@@ -16,17 +16,19 @@
             </PosterCard>
         </div>
         <AEmpty v-else-if="!loading" :description="emptyText || $t('shelf.components.poster_wall.empty')" />
-        <div v-if="hasMore" v-loading="loading && items.length > 0" class="shelf_poster_wall_more">
-            <AButton :disabled="loading" @click="emit('load-more')">{{ $t('shelf.components.poster_wall.load_more') }}</AButton>
+        <!-- infinite: the next page loads when this row scrolls into view; otherwise a Load More button. -->
+        <div v-if="hasMore" ref="moreRef" v-loading="loading && items.length > 0" class="shelf_poster_wall_more">
+            <AButton v-if="!infinite" :disabled="loading" @click="emit('load-more')">{{ $t('shelf.components.poster_wall.load_more') }}</AButton>
         </div>
     </div>
 </template>
 
 <script setup>
+import { onBeforeUnmount, ref, watch } from 'vue';
 import { Button as AButton, Empty as AEmpty } from 'ant-design-vue';
 import PosterCard from './PosterCard.vue';
 
-defineProps({
+const props = defineProps({
     items: { type: Array, default: () => [] },
     loading: { type: Boolean, default: false },
     hasMore: { type: Boolean, default: false },
@@ -35,9 +37,33 @@ defineProps({
     statusOptions: { type: Array, default: () => [] },
     minWidth: { type: Number, default: 150 },
     compact: { type: Boolean, default: false },
+    // Load the next page on scroll instead of the button (setting shelf_infinite_scroll).
+    infinite: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['open', 'load-more']);
+
+const moreRef = ref(null);
+const moreVisible = ref(false);
+let observer = null;
+
+const observe = (element) => {
+    observer?.disconnect();
+    observer = null;
+    moreVisible.value = false;
+    if (!element || !props.infinite) return;
+    observer = new IntersectionObserver(([entry]) => (moreVisible.value = entry.isIntersecting), { rootMargin: '0px 0px 300px 0px' });
+    observer.observe(element);
+};
+
+watch([moreRef, () => props.infinite], ([element]) => observe(element));
+
+// Also after a page arrives: a short page leaves the row in view, so the next one is asked for at once.
+watch([moreVisible, () => props.loading, () => props.hasMore], ([visible, loading, hasMore]) => {
+    if (props.infinite && visible && hasMore && !loading && props.items.length) emit('load-more');
+});
+
+onBeforeUnmount(() => observer?.disconnect());
 </script>
 
 <style lang="scss" scoped>

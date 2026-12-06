@@ -36,7 +36,13 @@
                     </template>
                 </BannerHero>
 
-                <p v-if="title.summary" class="shelf_title_detail_summary">{{ title.summary }}</p>
+                <!-- The summary: comfortable to read, folded to a few lines when long. -->
+                <div v-if="title.summary" class="shelf_title_detail_summary" :class="{ shelf_title_detail_summary_folded: summaryLong && !summaryOpen }">
+                    <p>{{ title.summary }}</p>
+                    <AButton v-if="summaryLong" type="link" size="small" class="shelf_title_detail_summary_toggle" @click="summaryOpen = !summaryOpen">
+                        {{ $t(summaryOpen ? 'shelf.views.title_detail.summary_less' : 'shelf.views.title_detail.summary_more') }}
+                    </AButton>
+                </div>
 
                 <!-- My watch runs: each rewatch is a run; the grid shows the current run. -->
                 <section v-if="record" class="shelf_title_detail_section">
@@ -47,7 +53,16 @@
                             {{ $t('shelf.views.title_detail.progress', { count: currentRun.progress.progress_count, total: currentRun.progress.progress_total, released: currentRun.progress.released_total }) }}
                         </span>
                         <template v-if="canEditRecord">
-                            <AButton size="small" @click="handleStartRun">{{ $t('shelf.views.title_detail.new_run') }}</AButton>
+                            <!-- A new watch record covers the whole title or one season (e.g. only season 3). -->
+                            <ADropdown :trigger="['click']">
+                                <AButton size="small"><PlusOutlined /> {{ $t('shelf.views.title_detail.new_run') }}</AButton>
+                                <template #overlay>
+                                    <AMenu @click="({ key }) => handleStartRun(key === 'all' ? null : Number(key))">
+                                        <AMenuItem key="all">{{ $t('shelf.views.title_detail.run_scope_all') }}</AMenuItem>
+                                        <AMenuItem v-for="season in seasons" :key="String(season.id)">{{ seasonLabel(season) }}</AMenuItem>
+                                    </AMenu>
+                                </template>
+                            </ADropdown>
                             <ASelect v-if="currentRun" :value="currentRun.status" :options="options.run_status ?? []" size="small" style="width: 120px" @change="(status) => handleUpdateRun({ status })" />
                             <AButton v-if="currentRun && checkPermission('shelf_record:delete')" size="small" danger @click="handleDeleteRun">{{ $t('shelf.views.title_detail.delete_run') }}</AButton>
                         </template>
@@ -76,8 +91,22 @@
                                 <span v-if="season.release_note">· {{ season.release_note }}</span>
                                 <span v-if="season.first_release_date">· {{ season.first_release_date }}</span>
                                 <AButton v-if="checkPermission('shelf_title:edit')" size="small" type="link" @click="openSeasonDialog(season)">{{ $t('shelf.views.title_detail.edit_season') }}</AButton>
+                                <ARadioGroup v-model:value="episodeView" size="small" button-style="solid" class="shelf_title_detail_view_switch">
+                                    <ARadioButton value="grid">{{ $t('shelf.views.title_detail.view_grid') }}</ARadioButton>
+                                    <ARadioButton value="schedule">{{ $t('shelf.views.title_detail.view_schedule') }}</ARadioButton>
+                                </ARadioGroup>
                             </div>
-                            <UnitGrid :units="season.units" :logs="currentLogs" :editable="Boolean(record) && canEditRecord" @toggle="handleToggleUnit" @mark-up-to="handleMarkUpTo" @position="openPositionDialog" />
+                            <UnitGrid
+                                v-if="episodeView === 'grid'"
+                                :units="season.units"
+                                :logs="currentLogs"
+                                :editable="Boolean(record) && canEditRecord"
+                                legend
+                                @toggle="handleToggleUnit"
+                                @mark-up-to="handleMarkUpTo"
+                                @position="openPositionDialog"
+                            />
+                            <ShelfUnitScheduleTable v-else :units="season.units" :logs="currentLogs" />
                             <div v-if="!record && checkPermission('shelf_record:create')" class="shelf_title_detail_hint">{{ $t('shelf.views.title_detail.add_first') }}</div>
                         </ATabPane>
                     </ATabs>
@@ -128,6 +157,8 @@ import {
     Empty as AEmpty,
     Menu as AMenu,
     MenuItem as AMenuItem,
+    RadioButton as ARadioButton,
+    RadioGroup as ARadioGroup,
     Rate as ARate,
     Select as ASelect,
     TabPane as ATabPane,
@@ -141,6 +172,7 @@ import BannerHero from '../components/Poster/BannerHero.vue';
 import PersonChip from '../components/Poster/PersonChip.vue';
 import ProviderAttribution from '../components/Poster/ProviderAttribution.vue';
 import UnitGrid from '../components/Poster/UnitGrid.vue';
+import ShelfUnitScheduleTable from '../components/Table/ShelfUnitScheduleTable.vue';
 import EditShelfTitleDialog from '../components/ContainerDialog/EditShelfTitleDialog.vue';
 import EditShelfSeasonDialog from '../components/ContainerDialog/EditShelfSeasonDialog.vue';
 import MergeShelfTitlesDialog from '../components/ContainerDialog/MergeShelfTitlesDialog.vue';
@@ -184,6 +216,10 @@ const record = ref(null);
 const runId = ref(null);
 const seasonTab = ref(null);
 const note = ref('');
+// Episodes as the tick grid or as the release schedule table.
+const episodeView = ref('grid');
+const summaryOpen = ref(false);
+const summaryLong = computed(() => (title.value?.summary ?? '').length > 220);
 const fileInputRef = ref();
 const uploadKind = ref('poster');
 
@@ -198,7 +234,7 @@ const currentLogs = computed(() => (runId.value ? (record.value?.logs?.[runId.va
 const runOptions = computed(() =>
     (record.value?.runs ?? []).map((run) => ({
         value: run.id,
-        label: `${i18n.global.t('shelf.views.title_detail.run_no', { no: run.run_no })} · ${label(run.status, options.value.run_status)}`,
+        label: [i18n.global.t('shelf.views.title_detail.run_no', { no: run.run_no }), runScopeLabel(run), label(run.status, options.value.run_status)].join(' · '),
     })),
 );
 
@@ -212,6 +248,13 @@ const adminActions = computed(() =>
         checkPermission('shelf_title:delete') && 'delete',
     ].filter(Boolean),
 );
+
+// The part of the title a watch record covers.
+const runScopeLabel = (run) => {
+    const season = run.season_id ? seasons.value.find((item) => item.id === run.season_id) : null;
+
+    return season ? seasonLabel(season) : i18n.global.t('shelf.views.title_detail.run_scope_all');
+};
 
 const seasonLabel = (season) => season.name || i18n.global.t('shelf.views.title_detail.season', { no: season.season_no });
 
@@ -289,8 +332,8 @@ const handleMarkWatched = async () => {
 
 const handleRunChange = (value) => run(setShelfCurrentRun, { run_id: value });
 
-const handleStartRun = async () => {
-    const data = await run(startShelfRun, { title_id: title.value.id }, { success: true });
+const handleStartRun = async (seasonId = null) => {
+    const data = await run(startShelfRun, { title_id: title.value.id, season_id: seasonId }, { success: true });
     if (data?.record) runId.value = data.record.user_title.current_run_id;
 };
 
@@ -390,9 +433,37 @@ load();
 }
 
 .shelf_title_detail_summary {
-    margin: 14px 2px;
-    white-space: pre-line;
-    color: #555;
+    max-width: 880px;
+    margin: 16px 2px;
+    padding: 12px 16px;
+    border-left: 3px solid #d9d9d9;
+    border-radius: 4px;
+    background: #fafafa;
+
+    p {
+        margin: 0;
+        white-space: pre-line;
+        font-size: 14px;
+        line-height: 1.85;
+        letter-spacing: 0.02em;
+        color: #333;
+    }
+}
+
+.shelf_title_detail_summary_folded p {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.shelf_title_detail_summary_toggle {
+    padding: 0;
+    margin-top: 4px;
+}
+
+.shelf_title_detail_view_switch {
+    margin-left: auto;
 }
 
 .shelf_title_detail_section {

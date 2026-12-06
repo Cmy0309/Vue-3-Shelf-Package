@@ -1,5 +1,5 @@
 <template>
-    <Form ref="formRef" v-model="form" :rules="rules" :name="name" layout="vertical">
+    <Form ref="formRef" v-model="form" :rules="rules" :name="name" layout="vertical" :label-col="{ span: 24 }" :wrapper-col="{ span: 24 }">
         <div class="shelf_season_form_row">
             <FormItem name="season_no" :label="$t('shelf.components.shelf_season_details_form.form.season_no.label')">
                 <AInputNumber v-model:value="form.season_no" :min="0" :max="1000" style="width: 100%" />
