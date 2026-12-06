@@ -46,7 +46,7 @@
         <ProviderAttribution :items="providers" />
 
         <ImportShelfTitleDialog v-if="canImport" v-model="decisionDialog.visible" :data="decisionDialog.data" @success="handleImported" />
-        <ShelfTitlePreviewDialog ref="previewDialogRef" v-model="previewDialog.visible" :preview="previewDialog.preview" :loading="previewDialog.loading" :options="options" @import="handlePreviewImport" />
+        <ShelfTitlePreviewDialog ref="previewDialogRef" v-model="previewDialog.visible" :preview="previewDialog.preview" :loading="previewDialog.loading" :options="options" @import="importPreview" />
     </div>
     <div v-else>
         <NoPermission />
@@ -63,8 +63,9 @@ import ProviderAttribution from '../components/Poster/ProviderAttribution.vue';
 import ImportShelfTitleDialog from '../components/ContainerDialog/ImportShelfTitleDialog.vue';
 import ShelfTitlePreviewDialog from '../components/ContainerDialog/ShelfTitlePreviewDialog.vue';
 import { useShelfImport } from '../composables/useShelfImport';
+import { useShelfTitlePreview } from '../composables/useShelfTitlePreview';
 import { useShelfOptions } from '../composables/useShelfOptions';
-import { batchMarkShelfTitles, getShelfDiscoverList, getShelfProviderList, previewShelfTitle, searchShelfProviders } from '../api';
+import { batchMarkShelfTitles, getShelfDiscoverList, getShelfProviderList, searchShelfProviders } from '../api';
 
 const TABS = ['trending', 'anime_season', 'year', 'country', 'library'];
 
@@ -180,52 +181,23 @@ const handleImport = (card, status) => {
     importCard(card, status);
 };
 
-// The provider card being previewed (nothing is saved until the user adds it).
-const previewDialogRef = ref();
-const previewDialog = reactive({ visible: false, loading: false, preview: null, card: null });
+const { previewDialogRef, previewDialog, openPreview, importPreview } = useShelfTitlePreview({
+    openTitle,
+    importCard: (card, status) => {
+        pendingKey.value = card.key;
+
+        return importCard(card, status);
+    },
+});
 
 /** Opening a card: library titles open their page; a provider card opens a preview of the provider's data. */
-const handleOpen = async (card) => {
+const handleOpen = (card) => {
     if (card.title_id || (card.in_library !== false && card.id && !card.refs)) {
         openTitle(card.title_id ?? card.id);
 
         return;
     }
-    const refs = (card.refs ?? []).slice(0, 10);
-    if (!refs.length) return;
-    Object.assign(previewDialog, { visible: true, loading: true, preview: null, card });
-    try {
-        const result = await previewShelfTitle({ refs });
-        if (previewDialog.card !== card) return;
-        if (result.status !== StatusCodes.SUCCESS) {
-            message.error(result.message);
-            previewDialog.visible = false;
-
-            return;
-        }
-        if (result.data.title_id) {
-            previewDialog.visible = false;
-            openTitle(result.data.title_id);
-
-            return;
-        }
-        previewDialog.preview = result.data.preview;
-    } catch (error) {
-        message.error(error?.message || i18n.global.t('shelf.components.title_preview_dialog.load_failed'));
-        previewDialog.visible = false;
-    } finally {
-        previewDialog.loading = false;
-    }
-};
-
-const handlePreviewImport = async (status) => {
-    const card = previewDialog.card;
-    if (!card) return;
-    pendingKey.value = card.key;
-    await importCard(card, status);
-    // Close once the card is in the library, or when the same-name decision dialog takes over.
-    const added = items.value.some((item) => item.key === card.key && item.title_id);
-    if (added || decisionDialog.visible) previewDialogRef.value?.close();
+    openPreview(card);
 };
 
 const isSelected = (card) => selected.value.some((item) => item.key === card.key);

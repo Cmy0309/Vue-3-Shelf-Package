@@ -4,10 +4,10 @@
         <p>{{ $t('shelf.components.merge_shelf_titles_dialog.message', { name: data?.name ?? '' }) }}</p>
         <ASelect
             v-model:value="mergeTitleId"
+            v-loading="searching"
             show-search
             :filter-option="false"
             :options="candidates"
-            :loading="searching"
             :placeholder="$t('shelf.components.merge_shelf_titles_dialog.placeholder')"
             style="width: 100%"
             @search="handleSearch"
