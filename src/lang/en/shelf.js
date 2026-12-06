@@ -16,6 +16,8 @@ export default {
                 week: "Week",
             },
             discover: {
+                tip_want: "Want",
+                tip_watched: "Watched",
                 batch_failed: "Failed to update the titles.",
                 batch_partial: "{failed} title(s) could not be added.",
                 batch_want: "Want to Watch ({count})",
@@ -191,6 +193,22 @@ export default {
                 },
                 save_failed: "Failed to save the mapping.",
                 title: "Map Source Value",
+            },
+            title_preview_dialog: {
+                title: "Preview",
+                first_release: "First released {date}",
+                seasons: "Seasons",
+                season_no: "Season {no}",
+                units: "Episodes: {count}",
+                credits: "Cast & Crew",
+                source: "From {provider}. Nothing is saved until you add it.",
+                open_source: "Open on the source site",
+                load_failed: "The data source could not be loaded.",
+                buttons: {
+                    add: "Add to Library",
+                    watched: "Watched",
+                    want: "Want to Watch",
+                },
             },
             import_shelf_title_dialog: {
                 added: "{name} was added to your shelf.",

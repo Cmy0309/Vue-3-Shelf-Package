@@ -68,6 +68,10 @@ export async function getShelfCalendar(data = {}) {
     return await sendRequest('get', 'v1/shelf/getShelfCalendar', data);
 }
 
+export async function previewShelfTitle(data = {}) {
+    return await sendRequest('post', 'v1/shelf/previewShelfTitle', data);
+}
+
 export async function importShelfTitle(data = {}) {
     return await sendRequest('post', 'v1/shelf/importShelfTitle', data);
 }
