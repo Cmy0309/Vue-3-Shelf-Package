@@ -34,14 +34,19 @@
                 <ACheckbox :checked="isSelected(card)" @click.stop @change="toggleSelected(card)">{{ $t('shelf.views.discover.choose') }}</ACheckbox>
             </template>
             <template v-if="canImport" #actions="{ card }">
-                <AButton v-if="!card.my" size="small" :aria-label="$t('shelf.views.discover.want')" @click="handleImport(card, 'interested')"><PlusOutlined /></AButton>
-                <AButton v-if="card.my?.status !== 'completed'" size="small" :aria-label="$t('shelf.views.discover.watched')" @click="handleImport(card, 'completed')"><CheckOutlined /></AButton>
+                <ATooltip v-if="!card.my" :title="$t('shelf.views.discover.tip_want')">
+                    <AButton size="small" :aria-label="$t('shelf.views.discover.want')" @click="handleImport(card, 'interested')"><PlusOutlined /></AButton>
+                </ATooltip>
+                <ATooltip v-if="card.my?.status !== 'completed'" :title="$t('shelf.views.discover.tip_watched')">
+                    <AButton size="small" :aria-label="$t('shelf.views.discover.watched')" @click="handleImport(card, 'completed')"><CheckOutlined /></AButton>
+                </ATooltip>
             </template>
         </PosterWall>
 
         <ProviderAttribution :items="providers" />
 
         <ImportShelfTitleDialog v-if="canImport" v-model="decisionDialog.visible" :data="decisionDialog.data" @success="handleImported" />
+        <ShelfTitlePreviewDialog ref="previewDialogRef" v-model="previewDialog.visible" :preview="previewDialog.preview" :loading="previewDialog.loading" :options="options" @import="handlePreviewImport" />
     </div>
     <div v-else>
         <NoPermission />
@@ -50,15 +55,16 @@
 
 <script setup>
 import { computed, reactive, ref } from 'vue';
-import { Alert as AAlert, Button as AButton, Checkbox as ACheckbox, InputNumber as AInputNumber, InputSearch as AInputSearch, Select as ASelect, TabPane as ATabPane, Tabs as ATabs } from 'ant-design-vue';
+import { Alert as AAlert, Button as AButton, Checkbox as ACheckbox, InputNumber as AInputNumber, InputSearch as AInputSearch, Select as ASelect, TabPane as ATabPane, Tabs as ATabs, Tooltip as ATooltip } from 'ant-design-vue';
 import { CheckOutlined, PlusOutlined } from '@ant-design/icons-vue';
 import { checkPermission, getI18nInstance, getRouterInstance, NoPermission, StatusCodes, useLoading, useMessage } from '@plugin-platform/core-ui';
 import PosterWall from '../components/Poster/PosterWall.vue';
 import ProviderAttribution from '../components/Poster/ProviderAttribution.vue';
 import ImportShelfTitleDialog from '../components/ContainerDialog/ImportShelfTitleDialog.vue';
+import ShelfTitlePreviewDialog from '../components/ContainerDialog/ShelfTitlePreviewDialog.vue';
 import { useShelfImport } from '../composables/useShelfImport';
 import { useShelfOptions } from '../composables/useShelfOptions';
-import { batchMarkShelfTitles, getShelfDiscoverList, getShelfProviderList, searchShelfProviders } from '../api';
+import { batchMarkShelfTitles, getShelfDiscoverList, getShelfProviderList, previewShelfTitle, searchShelfProviders } from '../api';
 
 const TABS = ['trending', 'anime_season', 'year', 'country', 'library'];
 
@@ -174,18 +180,52 @@ const handleImport = (card, status) => {
     importCard(card, status);
 };
 
-/** Opening a card: library titles open their page; a provider card is imported first (no shelf status). */
+// The provider card being previewed (nothing is saved until the user adds it).
+const previewDialogRef = ref();
+const previewDialog = reactive({ visible: false, loading: false, preview: null, card: null });
+
+/** Opening a card: library titles open their page; a provider card opens a preview of the provider's data. */
 const handleOpen = async (card) => {
     if (card.title_id || (card.in_library !== false && card.id && !card.refs)) {
         openTitle(card.title_id ?? card.id);
 
         return;
     }
-    if (!canImport.value) return;
+    const refs = (card.refs ?? []).slice(0, 10);
+    if (!refs.length) return;
+    Object.assign(previewDialog, { visible: true, loading: true, preview: null, card });
+    try {
+        const result = await previewShelfTitle({ refs });
+        if (previewDialog.card !== card) return;
+        if (result.status !== StatusCodes.SUCCESS) {
+            message.error(result.message);
+            previewDialog.visible = false;
+
+            return;
+        }
+        if (result.data.title_id) {
+            previewDialog.visible = false;
+            openTitle(result.data.title_id);
+
+            return;
+        }
+        previewDialog.preview = result.data.preview;
+    } catch (error) {
+        message.error(error?.message || i18n.global.t('shelf.components.title_preview_dialog.load_failed'));
+        previewDialog.visible = false;
+    } finally {
+        previewDialog.loading = false;
+    }
+};
+
+const handlePreviewImport = async (status) => {
+    const card = previewDialog.card;
+    if (!card) return;
     pendingKey.value = card.key;
-    await importCard(card, null);
-    const imported = items.value.find((item) => item.key === card.key);
-    if (imported?.title_id) openTitle(imported.title_id);
+    await importCard(card, status);
+    // Close once the card is in the library, or when the same-name decision dialog takes over.
+    const added = items.value.some((item) => item.key === card.key && item.title_id);
+    if (added || decisionDialog.visible) previewDialogRef.value?.close();
 };
 
 const isSelected = (card) => selected.value.some((item) => item.key === card.key);
@@ -236,6 +276,10 @@ load();
 <style lang="scss" scoped>
 .shelf_discover {
     padding: 16px;
+    // The layout does not scroll the page; it scrolls itself (as the other report pages do).
+    height: calc(100vh - 110px);
+    overflow-y: auto;
+    box-sizing: border-box;
 }
 
 .shelf_discover_toolbar,

@@ -6,7 +6,7 @@
                 <img v-if="card.poster_url" :src="card.poster_url" :alt="card.name" loading="lazy" referrerpolicy="no-referrer" />
                 <div v-else class="shelf_poster_card_placeholder">{{ initials }}</div>
                 <ATag v-if="statusLabel" class="shelf_poster_card_status" :color="statusColor">{{ statusLabel }}</ATag>
-                <ATag v-else-if="card.in_library === false" class="shelf_poster_card_status" color="default">{{ $t('shelf.components.poster_card.not_in_library') }}</ATag>
+                <ATag v-else-if="card.in_library === false" class="shelf_poster_card_status shelf_poster_card_new">{{ $t('shelf.components.poster_card.not_in_library') }}</ATag>
                 <span v-if="card.my?.is_favorite" class="shelf_poster_card_favorite" :aria-label="$t('shelf.components.poster_card.favorite')"><HeartFilled /></span>
             </div>
             <div class="shelf_poster_card_body">
@@ -21,6 +21,10 @@
                 <slot name="extra" :card="card" />
             </div>
         </button>
+        <!-- Always-visible buttons under the text (My Shelf: +1, episodes, watched). -->
+        <div v-if="$slots.footer" class="shelf_poster_card_footer">
+            <slot name="footer" :card="card" />
+        </div>
         <div v-if="$slots.actions" class="shelf_poster_card_actions">
             <slot name="actions" :card="card" />
         </div>
@@ -73,6 +77,8 @@ const progressColor = computed(() => (props.card.my?.status === 'completed' ? '#
 <style lang="scss" scoped>
 .shelf_poster_card {
     position: relative;
+    // The poster is 2:3 of the card width; cqw lets the actions sit on its bottom edge.
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     border-radius: 8px;
@@ -131,6 +137,14 @@ const progressColor = computed(() => (props.card.my?.status === 'completed' ? '#
     top: 6px;
     left: 6px;
     margin: 0;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
+}
+
+// Not in the library yet: a solid tag, readable on any poster.
+.shelf_poster_card_new {
+    color: #fff;
+    background: rgb(0 0 0 / 65%);
+    border-color: transparent;
 }
 
 .shelf_poster_card_favorite {
@@ -166,14 +180,20 @@ const progressColor = computed(() => (props.card.my?.status === 'completed' ? '#
 
 .shelf_poster_card_actions {
     position: absolute;
-    top: 34px;
+    top: calc(150cqw - 34px);
     right: 6px;
     display: flex;
-    flex-direction: column;
-    gap: 4px;
+    gap: 6px;
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.15s;
+}
+
+.shelf_poster_card_footer {
+    display: flex;
+    gap: 6px;
+    margin-top: auto;
+    padding: 0 8px 8px;
 }
 
 .shelf_poster_card_compact .shelf_poster_card_meta {

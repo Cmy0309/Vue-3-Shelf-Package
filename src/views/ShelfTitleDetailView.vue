@@ -384,6 +384,10 @@ load();
 <style lang="scss" scoped>
 .shelf_title_detail {
     padding: 16px;
+    // The layout does not scroll the page; it scrolls itself (as the other report pages do).
+    height: calc(100vh - 110px);
+    overflow-y: auto;
+    box-sizing: border-box;
 }
 
 .shelf_title_detail_summary {

@@ -4,6 +4,10 @@ export async function getShelfRecordList(data = {}) {
     return await sendRequest('get', 'v1/shelf/getShelfRecordList', data);
 }
 
+export async function getShelfRecordListMetadata(data = {}) {
+    return await sendRequest('get', 'v1/shelf/getShelfRecordListMetadata', data);
+}
+
 export async function getShelfHomeSummary(data = {}) {
     return await sendRequest('get', 'v1/shelf/getShelfHomeSummary', data);
 }
@@ -66,6 +70,10 @@ export async function getShelfProviderList(data = {}) {
 
 export async function getShelfCalendar(data = {}) {
     return await sendRequest('get', 'v1/shelf/getShelfCalendar', data);
+}
+
+export async function previewShelfTitle(data = {}) {
+    return await sendRequest('post', 'v1/shelf/previewShelfTitle', data);
 }
 
 export async function importShelfTitle(data = {}) {
