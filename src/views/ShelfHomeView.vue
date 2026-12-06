@@ -1,19 +1,6 @@
 <template>
     <div v-if="checkPermission('shelf_record:list')" class="shelf_home">
-        <section v-if="summary.updates.length" class="shelf_home_section">
-            <h3>{{ $t('shelf.views.home.updates') }}</h3>
-            <div class="shelf_home_updates">
-                <button v-for="item in summary.updates" :key="item.id" type="button" class="shelf_home_update" :aria-label="item.title?.name" @click="openTitle(item.title)">
-                    <img v-if="item.title?.poster_url" :src="item.title.poster_url" :alt="item.title?.name" referrerpolicy="no-referrer" />
-                    <span class="shelf_home_update_text">
-                        <strong>{{ item.title?.name }}</strong>
-                        <span>{{ unitLabel(item) }}</span>
-                        <ATag :color="item.released ? 'green' : 'default'">{{ formatDate(item.release_at) }}</ATag>
-                    </span>
-                </button>
-            </div>
-        </section>
-
+        <!-- Only the poster wall scrolls; the toolbar stays in place. -->
         <section class="shelf_home_section">
             <!-- Toolbar selects are nodes of the filter tree, so the filter & sort panel shows and edits them too. -->
             <div class="shelf_home_toolbar">
@@ -24,27 +11,29 @@
                     <ToolButton icon="FilterOutlined" :tooltip="$t('core.components.tool_bar.buttons.filter')" @click="openDrawer" />
                 </ABadge>
             </div>
-            <PosterWall :items="records" :loading="loading" :has-more="pageNumber < totalPageNumber" :type-options="options.type_all" :status-options="options.user_title_status" :empty-text="$t('shelf.views.home.empty')" :infinite="options.infinite_scroll !== false" @open="openTitle" @load-more="loadMore">
-                <template #extra="{ card }">
-                    <div v-if="card.next_unit" class="shelf_home_next">{{ $t('shelf.views.home.next', { label: unitLabel(card.next_unit) }) }}</div>
-                </template>
-                <template v-if="checkPermission('shelf_record:edit')" #footer="{ card }">
-                    <template v-if="card.my?.status !== 'completed'">
-                        <ATooltip :title="$t('shelf.views.home.tip_plus_one')">
-                            <AButton size="small" type="primary" :aria-label="$t('shelf.views.home.plus_one')" @click="handlePlusOne(card)">+1</AButton>
-                        </ATooltip>
-                        <ATooltip :title="$t('shelf.views.home.tip_episodes')">
+            <div class="shelf_home_body">
+                <PosterWall :items="records" :loading="loading" :has-more="pageNumber < totalPageNumber" :type-options="options.type_all" :status-options="options.user_title_status" :empty-text="$t('shelf.views.home.empty')" :infinite="options.infinite_scroll !== false" @open="openTitle" @load-more="loadMore">
+                    <template #extra="{ card }">
+                        <div v-if="card.next_unit" class="shelf_home_next">{{ $t('shelf.views.home.next', { label: unitLabel(card.next_unit) }) }}</div>
+                    </template>
+                    <template v-if="checkPermission('shelf_record:edit')" #footer="{ card }">
+                        <template v-if="card.my?.status !== 'completed'">
+                            <ATooltip :title="$t('shelf.views.home.tip_plus_one')">
+                                <AButton size="small" type="primary" :aria-label="$t('shelf.views.home.plus_one')" @click="handlePlusOne(card)">+1</AButton>
+                            </ATooltip>
+                            <ATooltip :title="$t('shelf.views.home.tip_episodes')">
+                                <AButton size="small" :aria-label="$t('shelf.views.home.episodes')" @click="openEpisodes(card)"><UnorderedListOutlined /></AButton>
+                            </ATooltip>
+                            <ATooltip :title="$t('shelf.views.home.tip_watched')">
+                                <AButton size="small" :aria-label="$t('shelf.views.home.mark_watched')" @click="handleMarkWatched(card)"><CheckOutlined /></AButton>
+                            </ATooltip>
+                        </template>
+                        <ATooltip v-else :title="$t('shelf.views.home.tip_episodes')">
                             <AButton size="small" :aria-label="$t('shelf.views.home.episodes')" @click="openEpisodes(card)"><UnorderedListOutlined /></AButton>
                         </ATooltip>
-                        <ATooltip :title="$t('shelf.views.home.tip_watched')">
-                            <AButton size="small" :aria-label="$t('shelf.views.home.mark_watched')" @click="handleMarkWatched(card)"><CheckOutlined /></AButton>
-                        </ATooltip>
                     </template>
-                    <ATooltip v-else :title="$t('shelf.views.home.tip_episodes')">
-                        <AButton size="small" :aria-label="$t('shelf.views.home.episodes')" @click="openEpisodes(card)"><UnorderedListOutlined /></AButton>
-                    </ATooltip>
-                </template>
-            </PosterWall>
+                </PosterWall>
+            </div>
         </section>
 
         <FilterSortDrawer
@@ -65,7 +54,7 @@
 
 <script setup>
 import { computed, reactive, ref } from 'vue';
-import { Badge as ABadge, Button as AButton, Checkbox as ACheckbox, InputSearch as AInputSearch, Select as ASelect, Tag as ATag, Tooltip as ATooltip } from 'ant-design-vue';
+import { Badge as ABadge, Button as AButton, Checkbox as ACheckbox, InputSearch as AInputSearch, Select as ASelect, Tooltip as ATooltip } from 'ant-design-vue';
 import { CheckOutlined, UnorderedListOutlined } from '@ant-design/icons-vue';
 import {
     checkPermission,
@@ -95,7 +84,7 @@ const { options, loadOptions } = useShelfOptions();
 
 const PAGE_SIZE = 30;
 
-const summary = ref({ counts: {}, updates: [] });
+const summary = ref({ counts: {} });
 const records = ref([]);
 const loading = ref(false);
 const pageNumber = ref(1);
@@ -155,13 +144,11 @@ const openEpisodes = (card) => Object.assign(episodeDialog, { visible: true, dat
 
 const unitLabel = (unit) => [unit.season_no && unit.season_no > 1 ? `S${unit.season_no}` : '', unit.label || (unit.unit_no ? `EP${unit.unit_no}` : ''), unit.name].filter(Boolean).join(' ');
 
-const formatDate = (value) => (value ? i18n.global.d(new Date(value), 'short') : '');
-
 const loadSummary = async () => {
     try {
         const result = await getShelfHomeSummary();
         if (result.status === StatusCodes.SUCCESS) {
-            summary.value = { counts: result.data.counts ?? {}, updates: result.data.updates ?? [] };
+            summary.value = { counts: result.data.counts ?? {} };
         } else {
             message.error(result.message);
         }
@@ -251,20 +238,27 @@ refreshAll();
 </script>
 
 <style lang="scss" scoped>
+// The layout does not scroll the page: the toolbar stays, the poster wall scrolls under it.
 .shelf_home {
-    padding: 16px;
-    // The layout does not scroll the page; it scrolls itself (as the other report pages do).
+    display: flex;
+    flex-direction: column;
+    padding: 16px 16px 0;
     height: calc(100vh - 110px);
-    overflow-y: auto;
     box-sizing: border-box;
 }
 
 .shelf_home_section {
-    margin-bottom: 24px;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
 
-    h3 {
-        margin-bottom: 10px;
-    }
+.shelf_home_body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 2px 2px 16px;
 }
 
 // Selects, favourites, search and the filter button stay on one line.
@@ -296,51 +290,5 @@ refreshAll();
 .shelf_home_next {
     font-size: 12px;
     color: #1677ff;
-}
-
-.shelf_home_updates {
-    display: flex;
-    gap: 10px;
-    overflow-x: auto;
-    padding-bottom: 6px;
-}
-
-.shelf_home_update {
-    display: flex;
-    flex: 0 0 240px;
-    gap: 8px;
-    padding: 6px;
-    border: 1px solid #f0f0f0;
-    border-radius: 8px;
-    background: #fff;
-    text-align: left;
-    cursor: pointer;
-
-    &:hover,
-    &:focus-visible {
-        border-color: #1677ff;
-        outline: none;
-    }
-
-    img {
-        width: 48px;
-        height: 72px;
-        object-fit: cover;
-        border-radius: 4px;
-    }
-}
-
-.shelf_home_update_text {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-    font-size: 12px;
-
-    strong {
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-    }
 }
 </style>

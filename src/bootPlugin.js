@@ -7,6 +7,10 @@ export function bootShelfPlugin() {
             component: () => import('./components/Dashboard/ShelfContinueWidget.vue'),
             permission: () => checkPermission('shelf_record:list'),
         },
+        'Shelf/ShelfReleasesWidget': {
+            component: () => import('./components/Dashboard/ShelfReleasesWidget.vue'),
+            permission: () => checkPermission('shelf_record:list'),
+        },
     });
 
     // Keys are the components of the backend config/_permissions.php.

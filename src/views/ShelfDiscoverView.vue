@@ -21,29 +21,32 @@
             <ASelect v-if="tab !== 'anime_season'" v-model:value="params.type" :options="options.type_all ?? []" allow-clear style="width: 140px" :placeholder="$t('shelf.views.discover.type')" @change="reload" />
         </div>
 
-        <AAlert v-if="errors.length" type="warning" show-icon closable class="shelf_discover_alert" :message="$t('shelf.views.discover.provider_errors', { providers: errors.join(', ') })" />
+        <!-- Only the tab's content scrolls (and loads more); the search, tabs and filters stay in place. -->
+        <div class="shelf_discover_body">
+            <AAlert v-if="errors.length" type="warning" show-icon closable class="shelf_discover_alert" :message="$t('shelf.views.discover.provider_errors', { providers: errors.join(', ') })" />
 
-        <template v-if="tab === 'search' && localItems.length">
-            <h4>{{ $t('shelf.views.discover.in_library') }}</h4>
-            <PosterWall :items="localItems" :type-options="options.type_all" :status-options="options.user_title_status" :min-width="130" compact @open="handleOpen" />
-            <h4 class="shelf_discover_heading">{{ $t('shelf.views.discover.from_sources') }}</h4>
-        </template>
-
-        <PosterWall :items="items" :loading="loading" :has-more="hasMore" :infinite="options.infinite_scroll !== false" :type-options="options.type_all" :status-options="options.user_title_status" @open="handleOpen" @load-more="loadMore">
-            <template v-if="selecting" #extra="{ card }">
-                <ACheckbox :checked="isSelected(card)" @click.stop @change="toggleSelected(card)">{{ $t('shelf.views.discover.choose') }}</ACheckbox>
+            <template v-if="tab === 'search' && localItems.length">
+                <h4>{{ $t('shelf.views.discover.in_library') }}</h4>
+                <PosterWall :items="localItems" :type-options="options.type_all" :status-options="options.user_title_status" :min-width="130" compact @open="handleOpen" />
+                <h4 class="shelf_discover_heading">{{ $t('shelf.views.discover.from_sources') }}</h4>
             </template>
-            <template v-if="canImport" #actions="{ card }">
-                <ATooltip v-if="!card.my" :title="$t('shelf.views.discover.tip_want')">
-                    <AButton size="small" :aria-label="$t('shelf.views.discover.want')" @click="handleImport(card, 'interested')"><PlusOutlined /></AButton>
-                </ATooltip>
-                <ATooltip v-if="card.my?.status !== 'completed'" :title="$t('shelf.views.discover.tip_watched')">
-                    <AButton size="small" :aria-label="$t('shelf.views.discover.watched')" @click="handleImport(card, 'completed')"><CheckOutlined /></AButton>
-                </ATooltip>
-            </template>
-        </PosterWall>
 
-        <ProviderAttribution :items="providers" />
+            <PosterWall :items="items" :loading="loading" :has-more="hasMore" :infinite="options.infinite_scroll !== false" :type-options="options.type_all" :status-options="options.user_title_status" @open="handleOpen" @load-more="loadMore">
+                <template v-if="selecting" #extra="{ card }">
+                    <ACheckbox :checked="isSelected(card)" @click.stop @change="toggleSelected(card)">{{ $t('shelf.views.discover.choose') }}</ACheckbox>
+                </template>
+                <template v-if="canImport" #actions="{ card }">
+                    <ATooltip v-if="!card.my" :title="$t('shelf.views.discover.tip_want')">
+                        <AButton size="small" :aria-label="$t('shelf.views.discover.want')" @click="handleImport(card, 'interested')"><PlusOutlined /></AButton>
+                    </ATooltip>
+                    <ATooltip v-if="card.my?.status !== 'completed'" :title="$t('shelf.views.discover.tip_watched')">
+                        <AButton size="small" :aria-label="$t('shelf.views.discover.watched')" @click="handleImport(card, 'completed')"><CheckOutlined /></AButton>
+                    </ATooltip>
+                </template>
+            </PosterWall>
+
+            <ProviderAttribution :items="providers" />
+        </div>
 
         <ImportShelfTitleDialog v-if="canImport" v-model="decisionDialog.visible" :data="decisionDialog.data" @success="handleImported" />
         <ShelfTitlePreviewDialog ref="previewDialogRef" v-model="previewDialog.visible" :preview="previewDialog.preview" :loading="previewDialog.loading" :options="options" @import="importPreview" />
@@ -247,12 +250,20 @@ load();
 </script>
 
 <style lang="scss" scoped>
+// The layout does not scroll the page: the header stays, the tab's content scrolls under it.
 .shelf_discover {
-    padding: 16px;
-    // The layout does not scroll the page; it scrolls itself (as the other report pages do).
+    display: flex;
+    flex-direction: column;
+    padding: 16px 16px 0;
     height: calc(100vh - 110px);
-    overflow-y: auto;
     box-sizing: border-box;
+}
+
+.shelf_discover_body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 2px 2px 16px;
 }
 
 .shelf_discover_toolbar,

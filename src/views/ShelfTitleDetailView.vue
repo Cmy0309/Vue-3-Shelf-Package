@@ -95,6 +95,7 @@
                                 <ARadioGroup v-model:value="episodeView" size="small" button-style="solid" class="shelf_title_detail_view_switch">
                                     <ARadioButton value="grid">{{ $t('shelf.views.title_detail.view_grid') }}</ARadioButton>
                                     <ARadioButton value="schedule">{{ $t('shelf.views.title_detail.view_schedule') }}</ARadioButton>
+                                    <ARadioButton value="calendar">{{ $t('shelf.views.title_detail.view_calendar') }}</ARadioButton>
                                 </ARadioGroup>
                             </div>
                             <UnitGrid
@@ -107,7 +108,8 @@
                                 @mark-up-to="handleMarkUpTo"
                                 @position="openPositionDialog"
                             />
-                            <ShelfUnitScheduleTable v-else :units="season.units" :logs="currentLogs" />
+                            <ShelfUnitScheduleTable v-else-if="episodeView === 'schedule'" :units="season.units" :logs="currentLogs" />
+                            <ShelfUnitCalendar v-else :units="season.units" :logs="currentLogs" />
                             <div v-if="!record && checkPermission('shelf_record:create')" class="shelf_title_detail_hint">{{ $t('shelf.views.title_detail.add_first') }}</div>
                         </ATabPane>
                     </ATabs>
@@ -175,6 +177,7 @@ import ProviderAttribution from '../components/Poster/ProviderAttribution.vue';
 import ProviderRatings from '../components/Poster/ProviderRatings.vue';
 import UnitGrid from '../components/Poster/UnitGrid.vue';
 import ShelfUnitScheduleTable from '../components/Table/ShelfUnitScheduleTable.vue';
+import ShelfUnitCalendar from '../components/Calendar/ShelfUnitCalendar.vue';
 import EditShelfTitleDialog from '../components/ContainerDialog/EditShelfTitleDialog.vue';
 import EditShelfSeasonDialog from '../components/ContainerDialog/EditShelfSeasonDialog.vue';
 import MergeShelfTitlesDialog from '../components/ContainerDialog/MergeShelfTitlesDialog.vue';
