@@ -90,13 +90,19 @@ const canImport = computed(() => checkPermission('shelf_title:import'));
 
 const seasonOptions = computed(() => ['winter', 'spring', 'summer', 'fall'].map((value) => ({ value, label: i18n.global.t(`shelf.views.discover.seasons.${value}`) })));
 
+// Tabs and searches can overlap on a slow backend: only the latest request may write the list.
+let requestNo = 0;
+
 const load = async (append = false) => {
+    const current = ++requestNo;
     loading.value = true;
+    if (!append) items.value = [];
     try {
         const result =
             tab.value === 'search'
                 ? await searchShelfProviders({ keyword: keyword.value, page: page.value })
                 : await getShelfDiscoverList({ tab: tab.value, page: page.value, ...Object.fromEntries(Object.entries(params).filter(([, value]) => value !== null && value !== '')) });
+        if (current !== requestNo) return;
         if (result.status === StatusCodes.SUCCESS) {
             const data = result.data ?? {};
             items.value = append ? [...items.value, ...(data.items ?? [])] : (data.items ?? []);
@@ -107,9 +113,9 @@ const load = async (append = false) => {
             message.error(result.message);
         }
     } catch (error) {
-        message.error(error?.message || i18n.global.t('shelf.views.discover.load_failed'));
+        if (current === requestNo) message.error(error?.message || i18n.global.t('shelf.views.discover.load_failed'));
     } finally {
-        loading.value = false;
+        if (current === requestNo) loading.value = false;
     }
 };
 
