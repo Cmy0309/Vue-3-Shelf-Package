@@ -77,7 +77,7 @@
                                 <span v-if="season.first_release_date">· {{ season.first_release_date }}</span>
                                 <AButton v-if="checkPermission('shelf_title:edit')" size="small" type="link" @click="openSeasonDialog(season)">{{ $t('shelf.views.title_detail.edit_season') }}</AButton>
                             </div>
-                            <UnitGrid :units="season.units" :logs="currentLogs" :editable="Boolean(currentRun) && canEditRecord" @toggle="handleToggleUnit" @mark-up-to="handleMarkUpTo" @position="openPositionDialog" />
+                            <UnitGrid :units="season.units" :logs="currentLogs" :editable="Boolean(record) && canEditRecord" @toggle="handleToggleUnit" @mark-up-to="handleMarkUpTo" @position="openPositionDialog" />
                             <div v-if="!record && checkPermission('shelf_record:create')" class="shelf_title_detail_hint">{{ $t('shelf.views.title_detail.add_first') }}</div>
                         </ATabPane>
                     </ATabs>
@@ -307,11 +307,29 @@ const handleDeleteRun = async () => {
     await run(deleteShelfRun, { run_id: currentRun.value?.id ?? record.value?.user_title?.current_run_id }, { success: true });
 };
 
-const handleToggleUnit = (unit, completed) => run(toggleShelfUnit, { run_id: runId.value, unit_id: unit.id, is_completed: completed });
+// A title saved as "want to watch" has no watch yet: the first tick starts Watch 1.
+const ensureRun = async () => {
+    if (currentRun.value) return runId.value;
+    const data = await run(startShelfRun, { title_id: title.value.id });
+    if (data?.record) runId.value = data.record.user_title.current_run_id;
 
-const handleMarkUpTo = (unit) => run(markShelfUnitsUpTo, { run_id: runId.value, unit_id: unit.id });
+    return currentRun.value ? runId.value : null;
+};
 
-const openPositionDialog = (unit) => openPosition({ run_id: runId.value, unit, log: currentLogs.value?.[unit.id] ?? null, default_length: title.value?.length_unit === 'second' ? title.value.length_value : null });
+const handleToggleUnit = async (unit, completed) => {
+    const id = await ensureRun();
+    if (id) await run(toggleShelfUnit, { run_id: id, unit_id: unit.id, is_completed: completed });
+};
+
+const handleMarkUpTo = async (unit) => {
+    const id = await ensureRun();
+    if (id) await run(markShelfUnitsUpTo, { run_id: id, unit_id: unit.id });
+};
+
+const openPositionDialog = async (unit) => {
+    const id = await ensureRun();
+    if (id) openPosition({ run_id: id, unit, log: currentLogs.value?.[unit.id] ?? null, default_length: title.value?.length_unit === 'second' ? title.value.length_value : null });
+};
 
 const openSeasonDialog = (season) => openSeason({ title_id: title.value.id, season, next_season_no: Math.max(0, ...seasons.value.map((item) => item.season_no)) + 1 });
 
