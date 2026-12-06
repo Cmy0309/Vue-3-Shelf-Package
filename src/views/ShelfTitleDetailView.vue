@@ -4,6 +4,7 @@
             <template v-if="title">
                 <BannerHero :name="title.name" :subtitle="title.original_name !== title.name ? title.original_name : ''" :poster-url="title.poster_url" :banner-url="title.banner_url ?? title.backdrop_url">
                     <template #meta>
+                        <ProviderRatings :items="ratings" />
                         <ATag v-if="title.type" color="blue">{{ label(title.type, options.type_all) }}</ATag>
                         <ATag v-if="title.year">{{ title.year }}</ATag>
                         <ATag v-if="title.country">{{ label(title.country, options.country) }}</ATag>
@@ -171,6 +172,7 @@ import { checkPermission, getI18nInstance, getLabelFromValue, getRouterInstance,
 import BannerHero from '../components/Poster/BannerHero.vue';
 import PersonChip from '../components/Poster/PersonChip.vue';
 import ProviderAttribution from '../components/Poster/ProviderAttribution.vue';
+import ProviderRatings from '../components/Poster/ProviderRatings.vue';
 import UnitGrid from '../components/Poster/UnitGrid.vue';
 import ShelfUnitScheduleTable from '../components/Table/ShelfUnitScheduleTable.vue';
 import EditShelfTitleDialog from '../components/ContainerDialog/EditShelfTitleDialog.vue';
@@ -212,6 +214,7 @@ const seasons = ref([]);
 const credits = ref([]);
 const externalIds = ref([]);
 const attributions = ref([]);
+const ratings = ref([]);
 const record = ref(null);
 const runId = ref(null);
 const seasonTab = ref(null);
@@ -276,6 +279,7 @@ const load = async () => {
             credits.value = result.data.credits ?? [];
             externalIds.value = result.data.external_ids ?? [];
             attributions.value = result.data.attributions ?? [];
+            ratings.value = result.data.ratings ?? [];
             applyRecord(result.data.record);
             if (!seasons.value.some((season) => season.id === seasonTab.value)) {
                 const watching = seasons.value.find((season) => season.id === currentRun.value?.season_id);

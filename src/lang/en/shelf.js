@@ -272,6 +272,11 @@ export default {
             provider_attribution: {
                 prefix: "Data sources:",
             },
+            provider_ratings: {
+                count: "({count})",
+                score: "{provider} {score}",
+                votes: "{count} votes",
+            },
             report_shelf_release_dialog: {
                 buttons: {
                     send: "Send",
