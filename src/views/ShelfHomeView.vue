@@ -1,23 +1,5 @@
 <template>
     <div v-if="checkPermission('shelf_record:list')" class="shelf_home">
-        <!-- Continue watching: the next episode of every title in progress, one click to mark it. -->
-        <section v-if="summary.continue.length" class="shelf_home_section">
-            <h3>{{ $t('shelf.views.home.continue') }}</h3>
-            <PosterWall :items="summary.continue" :type-options="options.type_all" :status-options="options.user_title_status" :min-width="140" @open="openTitle">
-                <template #extra="{ card }">
-                    <div v-if="card.next_unit" class="shelf_home_next">{{ $t('shelf.views.home.next', { label: unitLabel(card.next_unit) }) }}</div>
-                </template>
-                <template v-if="checkPermission('shelf_record:edit')" #footer="{ card }">
-                    <ATooltip :title="$t('shelf.views.home.tip_plus_one')">
-                        <AButton size="small" type="primary" :aria-label="$t('shelf.views.home.plus_one')" @click="handlePlusOne(card)">+1</AButton>
-                    </ATooltip>
-                    <ATooltip :title="$t('shelf.views.home.tip_episodes')">
-                        <AButton size="small" :aria-label="$t('shelf.views.home.episodes')" @click="openEpisodes(card)"><UnorderedListOutlined /></AButton>
-                    </ATooltip>
-                </template>
-            </PosterWall>
-        </section>
-
         <section v-if="summary.updates.length" class="shelf_home_section">
             <h3>{{ $t('shelf.views.home.updates') }}</h3>
             <div class="shelf_home_updates">
@@ -44,6 +26,9 @@
                 <AButton v-if="checkPermission('shelf_discover:view')" type="primary" class="shelf_home_add" @click="goDiscover">{{ $t('shelf.views.home.add') }}</AButton>
             </div>
             <PosterWall :items="records" :loading="loading" :has-more="pageNumber < totalPageNumber" :type-options="options.type_all" :status-options="options.user_title_status" :empty-text="$t('shelf.views.home.empty')" @open="openTitle" @load-more="loadMore">
+                <template #extra="{ card }">
+                    <div v-if="card.next_unit" class="shelf_home_next">{{ $t('shelf.views.home.next', { label: unitLabel(card.next_unit) }) }}</div>
+                </template>
                 <template v-if="checkPermission('shelf_record:edit')" #footer="{ card }">
                     <template v-if="card.my?.status !== 'completed'">
                         <ATooltip :title="$t('shelf.views.home.tip_plus_one')">
@@ -111,7 +96,7 @@ const { options, loadOptions } = useShelfOptions();
 
 const PAGE_SIZE = 30;
 
-const summary = ref({ counts: {}, continue: [], updates: [] });
+const summary = ref({ counts: {}, updates: [] });
 const records = ref([]);
 const loading = ref(false);
 const pageNumber = ref(1);
@@ -119,7 +104,12 @@ const totalPageNumber = ref(1);
 const filters = reactive({ keyword: '', favorite: false });
 
 // The filter & sort panel; the toolbar selects are its status / type / country / release status conditions.
-const filterSort = useFilterSort({ name: 'shelf_home_records', onApply: () => reload() });
+// Opens on the titles in progress; clearing the status select shows everything.
+const filterSort = useFilterSort({
+    name: 'shelf_home_records',
+    onApply: () => reload(),
+    defaultToolbarFilters: { status: { type: 'condition', field: 'status', operator: '$eq', value: 'in_progress' } },
+});
 const { searchParams, filtersCount, sortsCount, openDrawer, isDrawerVisible, applyConditions, clearConditions, filterTree, sortList, toolbarFilters, setToolbarFilter } = filterSort;
 
 const availableFilters = ref([]);
@@ -172,7 +162,7 @@ const loadSummary = async () => {
     try {
         const result = await getShelfHomeSummary();
         if (result.status === StatusCodes.SUCCESS) {
-            summary.value = { counts: result.data.counts ?? {}, continue: result.data.continue ?? [], updates: result.data.updates ?? [] };
+            summary.value = { counts: result.data.counts ?? {}, updates: result.data.updates ?? [] };
         } else {
             message.error(result.message);
         }
