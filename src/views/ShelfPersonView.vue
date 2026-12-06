@@ -1,6 +1,6 @@
 <template>
     <div v-if="checkPermission('shelf_person:view')" class="shelf_person">
-        <ASpin :spinning="pageLoading">
+        <div v-loading="pageLoading">
             <template v-if="person">
                 <div class="shelf_person_header">
                     <AAvatar :src="person.avatar_url || undefined" :size="96">{{ (person.name ?? '?').slice(0, 1) }}</AAvatar>
@@ -32,7 +32,7 @@
                     </PosterWall>
                 </template>
             </template>
-        </ASpin>
+        </div>
         <ImportShelfTitleDialog v-if="checkPermission('shelf_title:import')" v-model="decisionDialog.visible" :data="decisionDialog.data" @success="load" />
     </div>
     <div v-else>
@@ -43,7 +43,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { Avatar as AAvatar, Button as AButton, Spin as ASpin, Tag as ATag } from 'ant-design-vue';
+import { Avatar as AAvatar, Button as AButton, Tag as ATag } from 'ant-design-vue';
 import { CheckOutlined, PlusOutlined } from '@ant-design/icons-vue';
 import { checkPermission, getI18nInstance, getLabelFromValue, getRouterInstance, NoPermission, StatusCodes, useMessage } from '@plugin-platform/core-ui';
 import PosterWall from '../components/Poster/PosterWall.vue';

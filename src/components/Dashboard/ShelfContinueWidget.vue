@@ -1,6 +1,6 @@
 <template>
     <div v-if="checkPermission('shelf_record:list')" class="shelf_continue_widget">
-        <ASpin :spinning="loading">
+        <div v-loading="loading">
             <AEmpty v-if="!loading && !items.length" :description="$t('shelf.components.shelf_continue_widget.empty')" />
             <button v-for="item in items" :key="item.id" type="button" class="shelf_continue_widget_item" :aria-label="item.name" @click="openTitle(item.id)">
                 <img v-if="item.poster_url" :src="item.poster_url" :alt="item.name" referrerpolicy="no-referrer" />
@@ -10,14 +10,14 @@
                     <AProgress :percent="percent(item)" :show-info="false" size="small" />
                 </span>
             </button>
-        </ASpin>
+        </div>
     </div>
     <DashboardWidgetNoPermission v-else />
 </template>
 
 <script setup>
 import { ref } from 'vue';
-import { Empty as AEmpty, Progress as AProgress, Spin as ASpin } from 'ant-design-vue';
+import { Empty as AEmpty, Progress as AProgress } from 'ant-design-vue';
 import { checkPermission, DashboardWidgetNoPermission, getI18nInstance, getRouterInstance, StatusCodes, useMessage } from '@plugin-platform/core-ui';
 import { getShelfHomeSummary } from '../../api';
 

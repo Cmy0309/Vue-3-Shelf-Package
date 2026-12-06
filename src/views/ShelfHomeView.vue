@@ -120,7 +120,7 @@ const filterOptions = (field, fallback) => availableFilters.value.find((item) =>
 const totalCount = computed(() => Object.values(summary.value.counts ?? {}).reduce((sum, count) => sum + Number(count), 0));
 
 // Status options show how many titles each status holds.
-const statusOptions = computed(() => (options.value.user_title_status ?? []).map((status) => ({ ...status, label: `${status.label} (${summary.value.counts[status.value] ?? 0})` })));
+const statusOptions = computed(() => filterOptions('status', options.value.user_title_status).map((status) => ({ ...status, label: `${status.label} (${summary.value.counts[status.value] ?? 0})` })));
 
 const toolbarSelects = computed(() =>
     [
