@@ -21,6 +21,10 @@
                 <slot name="extra" :card="card" />
             </div>
         </button>
+        <!-- Always-visible buttons under the text (My Shelf: +1, episodes, watched). -->
+        <div v-if="$slots.footer" class="shelf_poster_card_footer">
+            <slot name="footer" :card="card" />
+        </div>
         <div v-if="$slots.actions" class="shelf_poster_card_actions">
             <slot name="actions" :card="card" />
         </div>
@@ -183,6 +187,13 @@ const progressColor = computed(() => (props.card.my?.status === 'completed' ? '#
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.15s;
+}
+
+.shelf_poster_card_footer {
+    display: flex;
+    gap: 6px;
+    margin-top: auto;
+    padding: 0 8px 8px;
 }
 
 .shelf_poster_card_compact .shelf_poster_card_meta {

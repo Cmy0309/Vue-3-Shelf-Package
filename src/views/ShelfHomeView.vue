@@ -7,8 +7,13 @@
                 <template #extra="{ card }">
                     <div v-if="card.next_unit" class="shelf_home_next">{{ $t('shelf.views.home.next', { label: unitLabel(card.next_unit) }) }}</div>
                 </template>
-                <template v-if="checkPermission('shelf_record:edit')" #actions="{ card }">
-                    <AButton size="small" type="primary" :aria-label="$t('shelf.views.home.plus_one')" @click="handlePlusOne(card)">+1</AButton>
+                <template v-if="checkPermission('shelf_record:edit')" #footer="{ card }">
+                    <ATooltip :title="$t('shelf.views.home.tip_plus_one')">
+                        <AButton size="small" type="primary" :aria-label="$t('shelf.views.home.plus_one')" @click="handlePlusOne(card)">+1</AButton>
+                    </ATooltip>
+                    <ATooltip :title="$t('shelf.views.home.tip_episodes')">
+                        <AButton size="small" :aria-label="$t('shelf.views.home.episodes')" @click="openEpisodes(card)"><UnorderedListOutlined /></AButton>
+                    </ATooltip>
                 </template>
             </PosterWall>
         </section>
@@ -28,23 +33,46 @@
         </section>
 
         <section class="shelf_home_section">
+            <!-- Toolbar selects are nodes of the filter tree, so the filter & sort panel shows and edits them too. -->
             <div class="shelf_home_toolbar">
-                <ARadioGroup v-model:value="filters.status" button-style="solid" @change="reload">
-                    <ARadioButton :value="null">{{ $t('shelf.views.home.all', { count: totalCount }) }}</ARadioButton>
-                    <ARadioButton v-for="status in options.user_title_status ?? []" :key="status.value" :value="status.value">{{ status.label }} ({{ summary.counts[status.value] ?? 0 }})</ARadioButton>
-                </ARadioGroup>
-                <ASelect v-model:value="filters.type" :options="options.type_all ?? []" allow-clear :placeholder="$t('shelf.views.home.type')" style="width: 140px" @change="reload" />
+                <ASelect v-for="select in toolbarSelects" :key="select.key" :value="select.value" :options="select.options" allow-clear :placeholder="select.placeholder" class="shelf_home_select" @change="(value) => setSelect(select, value)" />
                 <ACheckbox v-model:checked="filters.favorite" @change="reload">{{ $t('shelf.views.home.favorite') }}</ACheckbox>
                 <AInputSearch v-model:value="filters.keyword" allow-clear :placeholder="$t('shelf.views.home.search')" style="width: 220px" @search="reload" />
-                <AButton v-if="checkPermission('shelf_discover:view')" type="primary" @click="goDiscover">{{ $t('shelf.views.home.add') }}</AButton>
+                <ABadge :dot="filtersCount > 0 || sortsCount > 0" :offset="[-4, 4]">
+                    <ToolButton icon="FilterOutlined" :tooltip="$t('core.components.tool_bar.buttons.filter')" @click="openDrawer" />
+                </ABadge>
+                <AButton v-if="checkPermission('shelf_discover:view')" type="primary" class="shelf_home_add" @click="goDiscover">{{ $t('shelf.views.home.add') }}</AButton>
             </div>
             <PosterWall :items="records" :loading="loading" :has-more="pageNumber < totalPageNumber" :type-options="options.type_all" :status-options="options.user_title_status" :empty-text="$t('shelf.views.home.empty')" @open="openTitle" @load-more="loadMore">
-                <template v-if="checkPermission('shelf_record:edit')" #actions="{ card }">
-                    <AButton v-if="card.my?.status !== 'completed'" size="small" :aria-label="$t('shelf.views.home.plus_one')" @click="handlePlusOne(card)">+1</AButton>
-                    <AButton v-if="card.my?.status !== 'completed'" size="small" :aria-label="$t('shelf.views.home.mark_watched')" @click="handleMarkWatched(card)"><CheckOutlined /></AButton>
+                <template v-if="checkPermission('shelf_record:edit')" #footer="{ card }">
+                    <template v-if="card.my?.status !== 'completed'">
+                        <ATooltip :title="$t('shelf.views.home.tip_plus_one')">
+                            <AButton size="small" type="primary" :aria-label="$t('shelf.views.home.plus_one')" @click="handlePlusOne(card)">+1</AButton>
+                        </ATooltip>
+                        <ATooltip :title="$t('shelf.views.home.tip_episodes')">
+                            <AButton size="small" :aria-label="$t('shelf.views.home.episodes')" @click="openEpisodes(card)"><UnorderedListOutlined /></AButton>
+                        </ATooltip>
+                        <ATooltip :title="$t('shelf.views.home.tip_watched')">
+                            <AButton size="small" :aria-label="$t('shelf.views.home.mark_watched')" @click="handleMarkWatched(card)"><CheckOutlined /></AButton>
+                        </ATooltip>
+                    </template>
+                    <ATooltip v-else :title="$t('shelf.views.home.tip_episodes')">
+                        <AButton size="small" :aria-label="$t('shelf.views.home.episodes')" @click="openEpisodes(card)"><UnorderedListOutlined /></AButton>
+                    </ATooltip>
                 </template>
             </PosterWall>
         </section>
+
+        <FilterSortDrawer
+            v-model="isDrawerVisible"
+            :initialFilters="filterTree"
+            :initialSorts="sortList"
+            :availableFilters="availableFilters"
+            :availableSorts="availableSorts"
+            @apply="applyConditions"
+            @clear="clearConditions"
+        />
+        <ShelfEpisodePickerDialog v-if="checkPermission('shelf_record:edit')" v-model="episodeDialog.visible" :data="episodeDialog.data" @success="refreshAll" />
     </div>
     <div v-else>
         <NoPermission />
@@ -53,12 +81,26 @@
 
 <script setup>
 import { computed, reactive, ref } from 'vue';
-import { Button as AButton, Checkbox as ACheckbox, InputSearch as AInputSearch, RadioButton as ARadioButton, RadioGroup as ARadioGroup, Select as ASelect, Tag as ATag } from 'ant-design-vue';
-import { CheckOutlined } from '@ant-design/icons-vue';
-import { checkPermission, getI18nInstance, getRouterInstance, NoPermission, StatusCodes, useConfirmDialog, useLoading, useMessage } from '@plugin-platform/core-ui';
+import { Badge as ABadge, Button as AButton, Checkbox as ACheckbox, InputSearch as AInputSearch, Select as ASelect, Tag as ATag, Tooltip as ATooltip } from 'ant-design-vue';
+import { CheckOutlined, UnorderedListOutlined } from '@ant-design/icons-vue';
+import {
+    checkPermission,
+    FilterSortDrawer,
+    getI18nInstance,
+    getRouterInstance,
+    NoPermission,
+    StatusCodes,
+    ToolButton,
+    toolbarSelectValue,
+    useConfirmDialog,
+    useFilterSort,
+    useLoading,
+    useMessage,
+} from '@plugin-platform/core-ui';
 import PosterWall from '../components/Poster/PosterWall.vue';
+import ShelfEpisodePickerDialog from '../components/ContainerDialog/ShelfEpisodePickerDialog.vue';
 import { useShelfOptions } from '../composables/useShelfOptions';
-import { getShelfHomeSummary, getShelfRecordList, markShelfTitleWatched, plusOneShelfRun } from '../api';
+import { getShelfHomeSummary, getShelfRecordList, getShelfRecordListMetadata, markShelfTitleWatched, plusOneShelfRun } from '../api';
 
 const i18n = getI18nInstance();
 const router = getRouterInstance();
@@ -74,9 +116,53 @@ const records = ref([]);
 const loading = ref(false);
 const pageNumber = ref(1);
 const totalPageNumber = ref(1);
-const filters = reactive({ status: null, type: null, keyword: '', favorite: false });
+const filters = reactive({ keyword: '', favorite: false });
+
+// The filter & sort panel; the toolbar selects are its status / type / country / release status conditions.
+const filterSort = useFilterSort({ name: 'shelf_home_records', onApply: () => reload() });
+const { searchParams, filtersCount, sortsCount, openDrawer, isDrawerVisible, applyConditions, clearConditions, filterTree, sortList, toolbarFilters, setToolbarFilter } = filterSort;
+
+const availableFilters = ref([]);
+const availableSorts = ref([]);
+
+const filterOptions = (field, fallback) => availableFilters.value.find((item) => item.value === field)?.options ?? fallback ?? [];
 
 const totalCount = computed(() => Object.values(summary.value.counts ?? {}).reduce((sum, count) => sum + Number(count), 0));
+
+// Status options show how many titles each status holds.
+const statusOptions = computed(() => (options.value.user_title_status ?? []).map((status) => ({ ...status, label: `${status.label} (${summary.value.counts[status.value] ?? 0})` })));
+
+const toolbarSelects = computed(() =>
+    [
+        { key: 'status', field: 'status', options: statusOptions.value, placeholder: i18n.global.t('shelf.views.home.all', { count: totalCount.value }) },
+        { key: 'type', field: 'title.type', options: filterOptions('title.type', options.value.type_all), placeholder: i18n.global.t('shelf.views.home.type') },
+        { key: 'country', field: 'title.country', options: filterOptions('title.country', options.value.country), placeholder: i18n.global.t('shelf.views.home.country') },
+        { key: 'release_status', field: 'title.release_status', options: filterOptions('title.release_status', options.value.release_status), placeholder: i18n.global.t('shelf.views.home.release_status') },
+    ].map((select) => {
+        // null: the panel changed the condition to one the select cannot show.
+        const value = toolbarSelectValue(toolbarFilters.value[select.key], '$eq');
+
+        return { ...select, value: value === '' || value === null ? undefined : value };
+    }),
+);
+
+const setSelect = (select, value) => setToolbarFilter(select.key, value ? { type: 'condition', field: select.field, operator: '$eq', value } : null);
+
+const loadMetadata = async () => {
+    try {
+        const result = await getShelfRecordListMetadata();
+        if (result.status === StatusCodes.SUCCESS) {
+            availableFilters.value = result.data.filters ?? [];
+            availableSorts.value = result.data.sorts ?? [];
+        }
+    } catch {
+        // The toolbar keeps the dictionary options; the panel stays empty.
+    }
+};
+
+const episodeDialog = reactive({ visible: false, data: null });
+
+const openEpisodes = (card) => Object.assign(episodeDialog, { visible: true, data: { id: card.id, name: card.name } });
 
 const unitLabel = (unit) => [unit.season_no && unit.season_no > 1 ? `S${unit.season_no}` : '', unit.label || (unit.unit_no ? `EP${unit.unit_no}` : ''), unit.name].filter(Boolean).join(' ');
 
@@ -98,7 +184,7 @@ const loadSummary = async () => {
 const loadRecords = async (append = false) => {
     loading.value = true;
     try {
-        const result = await getShelfRecordList({ ...filters, favorite: filters.favorite ? 1 : 0, pageNumber: pageNumber.value, pageSize: PAGE_SIZE });
+        const result = await getShelfRecordList({ ...filters, ...searchParams.value, favorite: filters.favorite ? 1 : 0, pageNumber: pageNumber.value, pageSize: PAGE_SIZE });
         if (result.status === StatusCodes.SUCCESS) {
             records.value = append ? [...records.value, ...(result.data.titles ?? [])] : (result.data.titles ?? []);
             totalPageNumber.value = result.data.totalPageNumber ?? 1;
@@ -173,6 +259,7 @@ const handleMarkWatched = async (card) => {
 };
 
 loadOptions();
+loadMetadata();
 refreshAll();
 </script>
 
@@ -199,6 +286,14 @@ refreshAll();
     align-items: center;
     gap: 10px;
     margin-bottom: 14px;
+}
+
+.shelf_home_select {
+    width: 150px;
+}
+
+.shelf_home_add {
+    margin-left: auto;
 }
 
 .shelf_home_next {

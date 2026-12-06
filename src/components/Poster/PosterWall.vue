@@ -9,6 +9,9 @@
                 <template v-if="$slots.extra" #extra="{ card }">
                     <slot name="extra" :card="card" />
                 </template>
+                <template v-if="$slots.footer" #footer="{ card }">
+                    <slot name="footer" :card="card" />
+                </template>
             </PosterCard>
         </div>
         <AEmpty v-else-if="!loading" :description="emptyText || $t('shelf.components.poster_wall.empty')" />
