@@ -89,6 +89,14 @@ defineProps({
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
+
+    // Uncoloured tags keep their dark default text, unreadable on the dark banner.
+    :deep(.ant-tag:not([class*='ant-tag-'])),
+    :deep(.ant-tag-default) {
+        color: #fff;
+        background: rgb(255 255 255 / 16%);
+        border-color: rgb(255 255 255 / 35%);
+    }
 }
 
 .shelf_banner_hero_actions {
