@@ -1,12 +1,14 @@
 <template>
     <!-- One title as a poster: the picture identifies it. Actions show on hover and on keyboard focus. -->
-    <div class="shelf_poster_card" :class="{ shelf_poster_card_compact: compact }">
+    <!-- Border: orange when episodes came out today, blue while still airing, green when every episode is out. -->
+    <div class="shelf_poster_card" :class="[{ shelf_poster_card_compact: compact }, releaseClass]">
         <button type="button" class="shelf_poster_card_open" :aria-label="$t('shelf.components.poster_card.open', { name: card.name })" @click="emit('open', card)">
             <div class="shelf_poster_card_image">
                 <img v-if="card.poster_url" :src="card.poster_url" :alt="card.name" loading="lazy" referrerpolicy="no-referrer" />
                 <div v-else class="shelf_poster_card_placeholder">{{ initials }}</div>
                 <ATag v-if="statusLabel" class="shelf_poster_card_status" :color="statusColor">{{ statusLabel }}</ATag>
                 <ATag v-else-if="card.in_library === false" class="shelf_poster_card_status shelf_poster_card_new">{{ $t('shelf.components.poster_card.not_in_library') }}</ATag>
+                <span v-if="card.released_today" class="shelf_poster_card_today">{{ $t('shelf.components.poster_card.released_today', { count: card.released_today }) }}</span>
                 <span v-if="card.my?.is_favorite" class="shelf_poster_card_favorite" :aria-label="$t('shelf.components.poster_card.favorite')"><HeartFilled /></span>
             </div>
             <div class="shelf_poster_card_body">
@@ -15,10 +17,9 @@
                     <span v-if="card.year">{{ card.year }}</span>
                     <span v-if="typeLabel">{{ typeLabel }}</span>
                 </div>
-                <!-- Episodes out (green when every episode is out) and the episodes that came out today. -->
-                <div v-if="releaseText || card.released_today" class="shelf_poster_card_release">
-                    <ATag v-if="releaseText" :color="releaseComplete ? 'green' : 'blue'">{{ releaseText }}</ATag>
-                    <ATag v-if="card.released_today" color="red">{{ $t('shelf.components.poster_card.released_today', { count: card.released_today }) }}</ATag>
+                <!-- Episodes out (green when every episode is out). -->
+                <div v-if="releaseText" class="shelf_poster_card_release">
+                    <ATag :color="releaseComplete ? 'green' : 'blue'">{{ releaseText }}</ATag>
                 </div>
                 <AProgress v-if="showProgress" :percent="progressPercent" :show-info="false" size="small" :stroke-color="progressColor" />
                 <div v-if="showProgress" class="shelf_poster_card_progress">{{ $t('shelf.components.poster_card.progress', { count: card.my.progress_count, total: card.my.progress_total }) }}</div>
@@ -65,6 +66,15 @@ const statusColor = computed(() => STATUS_COLORS[props.card.my?.status] ?? 'defa
 
 // Every episode is out (the title finished airing, or the released count reached the total).
 const releaseComplete = computed(() => props.card.release_complete === true);
+
+// Only cards that carry release data (My Shelf) get a coloured border.
+const releaseClass = computed(() => {
+    if (props.card.released_today > 0) return 'shelf_poster_card_border_today';
+    if (props.card.release_complete === true) return 'shelf_poster_card_border_complete';
+    if (props.card.release_complete === false) return 'shelf_poster_card_border_airing';
+
+    return '';
+});
 
 const releaseText = computed(() => {
     const { released_units: released, total_units: total } = props.card;
@@ -159,6 +169,52 @@ const progressColor = computed(() => (props.card.my?.status === 'completed' ? '#
     top: 6px;
     right: 8px;
     color: #eb2f96;
+}
+
+// A frame over the whole card (poster included); it takes no space, so the grid does not shift.
+.shelf_poster_card_border_today,
+.shelf_poster_card_border_airing,
+.shelf_poster_card_border_complete {
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        border: 2px solid var(--shelf-poster-border);
+        border-radius: 8px;
+        pointer-events: none;
+    }
+}
+
+.shelf_poster_card_border_today {
+    --shelf-poster-border: #fa8c16;
+
+    &::after {
+        border-width: 3px;
+    }
+}
+
+.shelf_poster_card_border_airing {
+    --shelf-poster-border: #1677ff;
+}
+
+.shelf_poster_card_border_complete {
+    --shelf-poster-border: #52c41a;
+}
+
+// Episodes out today, on the poster's bottom-left corner.
+.shelf_poster_card_today {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    padding: 0 8px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 20px;
+    color: #fff;
+    background: #fa541c;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
 }
 
 .shelf_poster_card_body {

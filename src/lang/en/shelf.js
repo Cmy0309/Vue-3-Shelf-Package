@@ -72,7 +72,6 @@ export default {
                 tip_plus_one: "+1 Episode",
                 tip_watched: "Watched",
                 type: "Type",
-                updates: "New This Week",
             },
             person: {
                 in_library: "In the Library",
@@ -126,6 +125,7 @@ export default {
                 summary_less: "Show less",
                 summary_more: "Show more",
                 view_grid: "Tick",
+                view_calendar: "Calendar",
                 view_schedule: "Schedule",
                 want: "Want to Watch",
                 watched: "Watched",
@@ -316,6 +316,15 @@ export default {
                 save_failed: "Failed to save the position.",
                 saved: "Position saved.",
                 title: "Where did you stop in {label}?",
+            },
+            shelf_releases_widget: {
+                empty: "No episodes",
+                load_failed: "Failed to load the releases.",
+                range: {
+                    today: "Today ({count})",
+                    week: "Next 7 Days ({count})",
+                    yesterday: "Yesterday ({count})",
+                },
             },
             shelf_continue_widget: {
                 empty: "Nothing in progress",
@@ -534,6 +543,9 @@ export default {
                 toolbar: {
                     create: "Create Title",
                 },
+            },
+            shelf_unit_calendar: {
+                undated: "No release date yet: {range} ({count})",
             },
             shelf_unit_schedule_table: {
                 column: {
