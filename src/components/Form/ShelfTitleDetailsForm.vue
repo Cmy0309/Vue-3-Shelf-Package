@@ -4,10 +4,10 @@
             <ARadioGroup v-model:value="form.category" button-style="solid" option-type="button" :options="categoryOptions" />
         </FormItem>
         <FormItem name="type" :label="$t('shelf.components.shelf_title_details_form.form.type.label')" :hasFeedback="true">
-            <ASelect v-model:value="form.type" :options="typeOptions" :placeholder="$t('shelf.components.shelf_title_details_form.form.type.placeholder')" />
+            <ASelect v-model:value="form.type" :options="typeOptions" />
         </FormItem>
         <FormItem name="name" :label="$t('shelf.components.shelf_title_details_form.form.name.label')" :hasFeedback="true">
-            <AInput v-model:value="form.name" :placeholder="$t('shelf.components.shelf_title_details_form.form.name.placeholder')" />
+            <AInput v-model:value="form.name" />
         </FormItem>
         <FormItem name="original_name" :label="$t('shelf.components.shelf_title_details_form.form.original_name.label')">
             <AInput v-model:value="form.original_name" :placeholder="$t('shelf.components.shelf_title_details_form.form.original_name.placeholder')" />
@@ -16,13 +16,13 @@
             <ARadioGroup v-model:value="form.release_status" button-style="solid" option-type="button" :options="options.release_status ?? []" />
         </FormItem>
         <FormItem name="country" :label="$t('shelf.components.shelf_title_details_form.form.country.label')">
-            <ASelect v-model:value="form.country" :options="options.country ?? []" allow-clear show-search option-filter-prop="label" :placeholder="$t('shelf.components.shelf_title_details_form.form.country.placeholder')" />
+            <ASelect v-model:value="form.country" :options="options.country ?? []" allow-clear show-search option-filter-prop="label" />
         </FormItem>
         <FormItem name="language" :label="$t('shelf.components.shelf_title_details_form.form.language.label')">
-            <ASelect v-model:value="form.language" :options="options.language ?? []" allow-clear show-search option-filter-prop="label" :placeholder="$t('shelf.components.shelf_title_details_form.form.language.placeholder')" />
+            <ASelect v-model:value="form.language" :options="options.language ?? []" allow-clear show-search option-filter-prop="label" />
         </FormItem>
         <FormItem name="genres" :label="$t('shelf.components.shelf_title_details_form.form.genres.label')">
-            <ASelect v-model:value="form.genres" mode="multiple" :options="options.genre ?? []" allow-clear option-filter-prop="label" :placeholder="$t('shelf.components.shelf_title_details_form.form.genres.placeholder')" />
+            <ASelect v-model:value="form.genres" mode="multiple" :options="options.genre ?? []" allow-clear option-filter-prop="label" />
         </FormItem>
         <FormItem name="first_release_date" :label="$t('shelf.components.shelf_title_details_form.form.first_release_date.label')">
             <ADatePicker v-model:value="form.first_release_date" value-format="YYYY-MM-DD" style="width: 100%" />
@@ -43,9 +43,8 @@
         <FormItem name="summary" :label="$t('shelf.components.shelf_title_details_form.form.summary.label')">
             <ATextarea v-model:value="form.summary" :rows="4" />
         </FormItem>
-        <FormItem v-if="lockedFields.length" name="unlock_fields" :label="$t('shelf.components.shelf_title_details_form.form.unlock_fields.label')">
+        <FormItem v-if="lockedFields.length" name="unlock_fields" :label="$t('shelf.components.shelf_title_details_form.form.unlock_fields.label')" :tooltip="$t('shelf.components.shelf_title_details_form.form.unlock_fields.tooltip')">
             <ACheckboxGroup v-model:value="form.unlock_fields" :options="lockedFields" />
-            <div class="shelf_form_hint">{{ $t('shelf.components.shelf_title_details_form.form.unlock_fields.hint') }}</div>
         </FormItem>
     </Form>
 </template>
@@ -122,11 +121,3 @@ loadOptions().finally(() => {
 
 defineExpose({ validate });
 </script>
-
-<style lang="scss" scoped>
-.shelf_form_hint {
-    margin-top: 4px;
-    font-size: 12px;
-    color: #888;
-}
-</style>

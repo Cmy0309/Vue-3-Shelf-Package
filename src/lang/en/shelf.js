@@ -173,7 +173,7 @@ export default {
                 },
                 confirmation: {
                     cancel: "Edit title cancelled",
-                    message: "Save the changes? Changed fields are locked against provider syncs.",
+                    message: "Save the changes?",
                     title: "Edit Title",
                 },
                 edit_failed: "Failed to save the title.",
@@ -204,7 +204,7 @@ export default {
                 title: "Map Source Value",
             },
             episode_picker_dialog: {
-                hint: "Click an episode to tick or untick it. Right-click marks every episode up to it.",
+                hint: "Right-click: mark all up to here",
                 load_failed: "Failed to load the episodes.",
                 no_episodes: "No episodes yet.",
                 progress: "Watched {count} of {total}",
@@ -218,7 +218,7 @@ export default {
                 season_no: "Season {no}",
                 units: "Episodes: {count}",
                 credits: "Cast & Crew",
-                source: "From {provider}. Nothing is saved until you add it.",
+                source: "From {provider}",
                 open_source: "Open on the source site",
                 load_failed: "The data source could not be loaded.",
                 buttons: {
@@ -244,11 +244,11 @@ export default {
                 },
                 confirmation: {
                     cancel: "Merge cancelled",
-                    message: "The chosen title is merged into this one and deleted. Its sources, seasons, credits, pictures and everyone's records move here. Continue?",
+                    message: "Merge the titles?",
                     title: "Merge Titles",
                 },
                 merge_failed: "Failed to merge the titles.",
-                message: "Choose the duplicate to merge into \"{name}\".",
+                message: "Merge into \"{name}\". The chosen title is then deleted.",
                 placeholder: "Search a title",
                 title: "Merge a Duplicate",
             },
@@ -441,7 +441,6 @@ export default {
                     },
                     country: {
                         label: "Country",
-                        placeholder: "Choose a country",
                     },
                     end_date: {
                         label: "End Date",
@@ -451,18 +450,15 @@ export default {
                     },
                     genres: {
                         label: "Genres",
-                        placeholder: "Choose genres",
                     },
                     language: {
                         label: "Language",
-                        placeholder: "Choose a language",
                     },
                     length_minutes: {
                         label: "Length per Episode (minutes)",
                     },
                     name: {
                         label: "Name",
-                        placeholder: "Enter the name",
                     },
                     original_name: {
                         label: "Original Name",
@@ -479,11 +475,10 @@ export default {
                     },
                     type: {
                         label: "Type",
-                        placeholder: "Choose a type",
                     },
                     unlock_fields: {
-                        hint: "Ticked fields go back to the data sources at the next sync.",
                         label: "Fields Locked by Hand",
+                        tooltip: "Fields you edit are locked against syncs. Ticked fields go back to the data sources at the next sync.",
                     },
                     year: {
                         label: "Year",
