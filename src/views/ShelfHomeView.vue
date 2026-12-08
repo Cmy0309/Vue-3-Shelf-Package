@@ -14,8 +14,8 @@
                     class="shelf_home_select"
                     @change="(value) => setSelect(select, value)"
                 />
-                <ACheckbox v-model:checked="filters.favorite" @change="reload">{{ $t('shelf.views.shelf_home_view.favorite') }}</ACheckbox>
-                <AInputSearch v-model:value="filters.keyword" allow-clear :placeholder="$t('shelf.views.shelf_home_view.search')" class="shelf_home_search" @search="reload" />
+                <ACheckbox :checked="isFavoriteOnly" @change="(event) => setFavoriteOnly(event.target.checked)">{{ $t('shelf.views.shelf_home_view.favorite') }}</ACheckbox>
+                <ToolbarSearch :filter-sort="filterSort" :fields="searchFields" />
                 <ABadge :dot="filtersCount > 0 || sortsCount > 0" :offset="[-4, 4]">
                     <ToolButton icon="FilterOutlined" :tooltip="$t('core.components.tool_bar.buttons.filter')" @click="openDrawer" />
                 </ABadge>
@@ -23,12 +23,12 @@
             <div class="shelf_home_body">
                 <PosterWall
                     :items="records"
-                    :loading="loading"
+                    :loading="recordsLoading"
                     :has-more="pageNumber < totalPageNumber"
-                    :type-options="options.type_all"
+                    :type-options="options.type"
                     :status-options="options.user_title_status"
                     :empty-text="$t('shelf.views.shelf_home_view.empty')"
-                    :infinite="options.infinite_scroll !== false"
+                    :infinite="summary.infinite_scroll !== false"
                     @open="openTitle"
                     @load-more="loadMore"
                 >
@@ -41,14 +41,14 @@
                                 <AButton size="small" type="primary" :aria-label="$t('shelf.views.shelf_home_view.plus_one')" @click="handlePlusOneClick(card)">+1</AButton>
                             </ATooltip>
                             <ATooltip :title="$t('shelf.views.shelf_home_view.tip_episodes')">
-                                <AButton size="small" :aria-label="$t('shelf.views.shelf_home_view.episodes')" @click="openEpisodes(card)"><UnorderedListOutlined /></AButton>
+                                <AButton size="small" :aria-label="$t('shelf.views.shelf_home_view.episodes')" @click="handleEpisodes(card)"><UnorderedListOutlined /></AButton>
                             </ATooltip>
                             <ATooltip :title="$t('shelf.views.shelf_home_view.tip_watched')">
                                 <AButton size="small" :aria-label="$t('shelf.views.shelf_home_view.mark_watched')" @click="handleMarkWatchedClick(card)"><CheckOutlined /></AButton>
                             </ATooltip>
                         </template>
                         <ATooltip v-else :title="$t('shelf.views.shelf_home_view.tip_episodes')">
-                            <AButton size="small" :aria-label="$t('shelf.views.shelf_home_view.episodes')" @click="openEpisodes(card)"><UnorderedListOutlined /></AButton>
+                            <AButton size="small" :aria-label="$t('shelf.views.shelf_home_view.episodes')" @click="handleEpisodes(card)"><UnorderedListOutlined /></AButton>
                         </ATooltip>
                     </template>
                 </PosterWall>
@@ -64,7 +64,8 @@
             @apply="applyConditions"
             @clear="clearConditions"
         />
-        <ShelfEpisodePickerDialog v-if="checkPermission('shelf_record:edit')" v-model="episodeDialog.visible" :data="episodeDialog.data" @success="refreshAll" />
+        <!-- @standard-exception view.wiring: the episode picker of a poster card (shelf_record:edit), not a table action; it reloads the poster wall and the status counts, this page has no table -->
+        <ShelfEpisodePickerDialog v-if="checkPermission('shelf_record:edit')" v-model="dialogStates.episodes.visible" :data="dialogStates.episodes.data" @success="refreshAll" @close="clearRouteAction" />
     </div>
     <div v-else>
         <NoPermission />
@@ -72,23 +73,27 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Badge as ABadge, Button as AButton, Checkbox as ACheckbox, InputSearch as AInputSearch, Select as ASelect, Tooltip as ATooltip } from 'ant-design-vue';
 import { CheckOutlined, UnorderedListOutlined } from '@ant-design/icons-vue';
 import {
     checkPermission,
     FilterSortDrawer,
+    generateId,
     getI18nInstance,
     getOptionItems,
     getRouterInstance,
     NoPermission,
     StatusCodes,
+    ToolbarSearch,
     ToolButton,
     toolbarSelectValue,
     useConfirmDialog,
+    useDialogManager,
     useFilterSort,
     useLoading,
     useMessage,
+    useRouteActionHandler,
 } from '@plugin-platform/core-ui';
 import PosterWall from '../components/Poster/PosterWall.vue';
 import ShelfEpisodePickerDialog from '../components/ContainerDialog/ShelfEpisodePickerDialog.vue';
@@ -98,7 +103,7 @@ import { getShelfHomeSummary, getShelfRecordList, getShelfRecordListMetadata, ma
 const i18n = getI18nInstance();
 const router = getRouterInstance();
 const message = useMessage();
-const pageLoading = useLoading();
+const loading = useLoading();
 const confirm = useConfirmDialog();
 const { options, loadOptions } = useShelfOptions();
 
@@ -106,17 +111,18 @@ const PAGE_SIZE = 30;
 
 const summary = ref({ counts: {} });
 const records = ref([]);
-const loading = ref(false);
+const recordsLoading = ref(false);
 const pageNumber = ref(1);
 const totalPageNumber = ref(1);
-const filters = reactive({ keyword: '', favorite: false });
 
 // The filter & sort panel; the toolbar selects are its status / type / country / release status conditions.
 // Opens on the titles in progress; clearing the status select shows everything.
 const filterSort = useFilterSort({
-    name: 'shelf_home_records',
+    name: 'shelf_home_record_list',
     onApply: () => reload(),
     defaultToolbarFilters: { status: { type: 'condition', field: 'status', operator: '$eq', value: 'in_progress' } },
+    // Recently updated titles first.
+    defaultSorts: [{ id: generateId(), field: 'updated_at', order: 'desc' }],
 });
 const { searchParams, filtersCount, sortsCount, openDrawer, isDrawerVisible, applyConditions, clearConditions, filterTree, sortList, toolbarFilters, setToolbarFilter } = filterSort;
 
@@ -131,6 +137,13 @@ const filterOptions = (field, fallback) => {
     return options ? getOptionItems(options) : (fallback ?? []);
 };
 
+// The search box searches the filters marked `search` (title name, original name).
+const searchFields = computed(() => availableFilters.value.filter((item) => item.search));
+
+// Favourites only: the is_favorite condition of the filter tree.
+const isFavoriteOnly = computed(() => Boolean(toolbarFilters.value.favorite));
+const setFavoriteOnly = (checked) => setToolbarFilter('favorite', checked ? { type: 'condition', field: 'is_favorite', operator: '$eq', value: 1 } : null);
+
 const totalCount = computed(() => Object.values(summary.value.counts ?? {}).reduce((sum, count) => sum + Number(count), 0));
 
 // Status options show how many titles each status holds.
@@ -139,7 +152,7 @@ const statusOptions = computed(() => filterOptions('status', options.value.user_
 const toolbarSelects = computed(() =>
     [
         { key: 'status', field: 'status', options: statusOptions.value, placeholder: i18n.global.t('shelf.views.shelf_home_view.all', { count: totalCount.value }) },
-        { key: 'type', field: 'title.type', options: filterOptions('title.type', options.value.type_all), placeholder: i18n.global.t('shelf.views.shelf_home_view.type') },
+        { key: 'type', field: 'title.type', options: filterOptions('title.type', options.value.type), placeholder: i18n.global.t('shelf.views.shelf_home_view.type') },
         { key: 'country', field: 'title.country', options: filterOptions('title.country', options.value.country), placeholder: i18n.global.t('shelf.views.shelf_home_view.country') },
         { key: 'release_status', field: 'title.release_status', options: filterOptions('title.release_status', options.value.release_status), placeholder: i18n.global.t('shelf.views.shelf_home_view.release_status') },
     ].map((select) => {
@@ -164,9 +177,17 @@ const loadMetadata = async () => {
     }
 };
 
-const episodeDialog = reactive({ visible: false, data: null });
+const { dialogStates, openEpisodesDialog } = useDialogManager(['episodes']);
 
-const openEpisodes = (card) => Object.assign(episodeDialog, { visible: true, data: { id: card.id, name: card.name } });
+const { clearRouteAction, setRouteAction } = useRouteActionHandler({
+    // @standard-exception view.wiring: reopens the episode picker of a title from the URL; the picker is wired by hand (see the template)
+    episodes: { permission: 'shelf_record:edit', handler: ({ id }) => openEpisodesDialog({ id }) },
+});
+
+const handleEpisodes = (card) => {
+    openEpisodesDialog({ id: card.id, name: card.name });
+    setRouteAction('episodes', card.id);
+};
 
 const unitLabel = (unit) => [unit.season_no && unit.season_no > 1 ? `S${unit.season_no}` : '', unit.label || (unit.unit_no ? `EP${unit.unit_no}` : ''), unit.name].filter(Boolean).join(' ');
 
@@ -174,7 +195,7 @@ const loadSummary = async () => {
     try {
         const result = await getShelfHomeSummary();
         if (result.status === StatusCodes.SUCCESS) {
-            summary.value = { counts: result.data.counts ?? {} };
+            summary.value = { counts: result.data.counts ?? {}, infinite_scroll: result.data.infinite_scroll };
         } else {
             message.error(result.message);
         }
@@ -184,9 +205,9 @@ const loadSummary = async () => {
 };
 
 const loadRecords = async (append = false) => {
-    loading.value = true;
+    recordsLoading.value = true;
     try {
-        const result = await getShelfRecordList({ ...filters, ...searchParams.value, favorite: filters.favorite ? 1 : 0, pageNumber: pageNumber.value, pageSize: PAGE_SIZE });
+        const result = await getShelfRecordList({ ...searchParams.value, pageNumber: pageNumber.value, pageSize: PAGE_SIZE });
         if (result.status === StatusCodes.SUCCESS) {
             records.value = append ? [...records.value, ...(result.data.titles ?? [])] : (result.data.titles ?? []);
             totalPageNumber.value = result.data.totalPageNumber ?? 1;
@@ -196,7 +217,7 @@ const loadRecords = async (append = false) => {
     } catch (error) {
         message.error(error?.message || i18n.global.t('shelf.views.shelf_home_view.load_failed'));
     } finally {
-        loading.value = false;
+        recordsLoading.value = false;
     }
 };
 
@@ -220,7 +241,17 @@ const openTitle = (card) => {
 };
 
 const handlePlusOneClick = async (card) => {
-    pageLoading.show();
+    if (
+        !(await confirm.confirm(i18n.global.t('shelf.views.shelf_home_view.plus_one_confirmation.title'), i18n.global.t('shelf.views.shelf_home_view.plus_one_confirmation.message', { name: card.name }), {
+            width: 500,
+        }))
+    ) {
+        message.info(i18n.global.t('shelf.views.shelf_home_view.plus_one_confirmation.cancel'));
+
+        return;
+    }
+
+    loading.show();
     try {
         const result = await plusOneShelfRun({ title_id: card.id });
         if (result.status === StatusCodes.SUCCESS) {
@@ -232,7 +263,7 @@ const handlePlusOneClick = async (card) => {
     } catch (error) {
         message.error(error?.message || i18n.global.t('shelf.views.shelf_home_view.save_failed'));
     } finally {
-        pageLoading.hide();
+        loading.hide();
     }
 };
 
@@ -246,7 +277,7 @@ const handleMarkWatchedClick = async (card) => {
 
         return;
     }
-    pageLoading.show();
+    loading.show();
     try {
         const result = await markShelfTitleWatched({ title_id: card.id });
         if (result.status === StatusCodes.SUCCESS) {
@@ -258,7 +289,7 @@ const handleMarkWatchedClick = async (card) => {
     } catch (error) {
         message.error(error?.message || i18n.global.t('shelf.views.shelf_home_view.save_failed'));
     } finally {
-        pageLoading.hide();
+        loading.hide();
     }
 };
 
@@ -308,7 +339,7 @@ refreshAll();
     min-width: 110px;
 }
 
-.shelf_home_search {
+.shelf_home_toolbar :deep(.toolbar_search) {
     flex: 0 1 220px;
     min-width: 140px;
 }

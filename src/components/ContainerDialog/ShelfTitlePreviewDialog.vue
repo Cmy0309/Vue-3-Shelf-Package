@@ -9,7 +9,7 @@
                         <div v-if="preview.original_name && preview.original_name !== preview.name" class="shelf_title_preview_original">{{ preview.original_name }}</div>
                         <div class="shelf_title_preview_tags">
                             <ProviderRatings :items="preview.ratings ?? []" />
-                            <ATag v-if="preview.type" color="blue">{{ label(preview.type, options.type_all) }}</ATag>
+                            <ATag v-if="preview.type" color="blue">{{ label(preview.type, options.type) }}</ATag>
                             <ATag v-if="preview.year">{{ preview.year }}</ATag>
                             <ATag v-if="preview.country">{{ label(preview.country, options.country) }}</ATag>
                             <ATag v-if="preview.release_status" :color="preview.release_status === 'ongoing' ? 'green' : 'default'">{{ label(preview.release_status, options.release_status) }}</ATag>

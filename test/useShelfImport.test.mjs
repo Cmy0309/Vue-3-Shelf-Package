@@ -9,8 +9,8 @@ const source = readFileSync(new URL('../src/composables/useShelfImport.js', impo
 
 const StatusCodes = { SUCCESS: 20000 };
 
-function mount({ response, onImported, onDecision } = {}) {
-    const calls = { requests: [], success: [], error: [], loading: [] };
+function mount({ response, onImported, onDecision, confirmed = true } = {}) {
+    const calls = { requests: [], success: [], error: [], info: [], loading: [], confirms: [] };
     const i18n = { global: { t: (key, values) => (values ? `${key} ${JSON.stringify(values)}` : key) } };
     const importShelfTitle = async (payload) => {
         calls.requests.push(payload);
@@ -18,12 +18,19 @@ function mount({ response, onImported, onDecision } = {}) {
 
         return response;
     };
-    const factory = new Function('getI18nInstance', 'StatusCodes', 'useLoading', 'useMessage', 'importShelfTitle', source);
+    const factory = new Function('getI18nInstance', 'StatusCodes', 'useConfirmDialog', 'useLoading', 'useMessage', 'importShelfTitle', source);
     const useShelfImport = factory(
         () => i18n,
         StatusCodes,
+        () => ({
+            confirm: async (title, text) => {
+                calls.confirms.push([title, text]);
+
+                return confirmed;
+            },
+        }),
         () => ({ show: () => calls.loading.push('show'), hide: () => calls.loading.push('hide') }),
-        () => ({ success: (text) => calls.success.push(text), error: (text) => calls.error.push(text) }),
+        () => ({ success: (text) => calls.success.push(text), error: (text) => calls.error.push(text), info: (text) => calls.info.push(text) }),
         importShelfTitle,
     );
 
@@ -38,6 +45,16 @@ test('a card without refs is not imported', async () => {
     assert.equal(await importCard({ name: 'Empty', refs: [] }), null);
     assert.equal(calls.requests.length, 0);
     assert.deepEqual(calls.loading, []);
+    assert.deepEqual(calls.confirms, []);
+});
+
+test('a cancelled confirmation imports nothing', async () => {
+    const { importCard, calls } = mount({ confirmed: false });
+
+    assert.equal(await importCard(card, 'interested'), null);
+    assert.equal(calls.requests.length, 0);
+    assert.deepEqual(calls.loading, []);
+    assert.deepEqual(calls.info, ['shelf.components.import_shelf_title_dialog.card_confirmation.cancel']);
 });
 
 test('an imported card sends at most 10 refs, reports success and calls onImported', async () => {
@@ -50,6 +67,7 @@ test('an imported card sends at most 10 refs, reports success and calls onImport
     assert.deepEqual(calls.success, ['shelf.components.import_shelf_title_dialog.added {"name":"Frieren"}']);
     assert.deepEqual(imported, [[{ id: 7, status: 'imported' }, card]]);
     assert.deepEqual(calls.loading, ['show', 'hide']);
+    assert.deepEqual(calls.confirms, [['shelf.components.import_shelf_title_dialog.card_confirmation.title', 'shelf.components.import_shelf_title_dialog.card_confirmation.message_shelf {"name":"Frieren"}']]);
 });
 
 test('without a status the card is only added to the library', async () => {
@@ -58,6 +76,7 @@ test('without a status the card is only added to the library', async () => {
     assert.equal(await importCard(card), 'imported');
     assert.equal(calls.requests[0].status, null);
     assert.deepEqual(calls.success, ['shelf.components.import_shelf_title_dialog.imported {"name":"Frieren"}']);
+    assert.deepEqual(calls.confirms, [['shelf.components.import_shelf_title_dialog.card_confirmation.title', 'shelf.components.import_shelf_title_dialog.card_confirmation.message {"name":"Frieren"}']]);
 });
 
 test('titles of the same name hand the decision to onDecision', async () => {

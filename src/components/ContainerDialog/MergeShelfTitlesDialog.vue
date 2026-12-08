@@ -1,7 +1,7 @@
 <template>
     <!-- Merge a duplicate into this title: its sources, seasons, credits, pictures and everyone's records move here. -->
     <Dialog ref="dialogRef" v-model="dialogVisible" width="40%" :title="$t('shelf.components.merge_shelf_titles_dialog.title')" @close="handleCloseDialog">
-        <p>{{ $t('shelf.components.merge_shelf_titles_dialog.message', { name: data?.name ?? '' }) }}</p>
+        <p>{{ $t('shelf.components.merge_shelf_titles_dialog.message', { name: keptName }) }}</p>
         <ASelect
             v-model:value="mergeTitleId"
             v-loading="searching"
@@ -23,7 +23,7 @@ import { ref, watch } from 'vue';
 import { Button as TinyButton } from '@opentiny/vue';
 import { Select as ASelect } from 'ant-design-vue';
 import { Dialog, getI18nInstance, StatusCodes, useConfirmDialog, useLoading, useMessage } from '@plugin-platform/core-ui';
-import { getShelfTitleList, mergeShelfTitles } from '../../api';
+import { getShelfTitleById, getShelfTitleList, mergeShelfTitles } from '../../api';
 
 const emit = defineEmits(['success', 'close']);
 
@@ -42,6 +42,8 @@ const dialogRef = ref();
 const mergeTitleId = ref(null);
 const candidates = ref([]);
 const searching = ref(false);
+// The kept title's name; opened from a link only the id is known, so it is fetched.
+const keptName = ref('');
 let searchTimer = null;
 
 const handleSearch = (keyword) => {
@@ -49,7 +51,10 @@ const handleSearch = (keyword) => {
     searchTimer = setTimeout(async () => {
         searching.value = true;
         try {
-            const result = await getShelfTitleList({ keyword, pageNumber: 1, pageSize: 20 });
+            // The name or original name contains the text (the list's search filters).
+            const text = String(keyword ?? '').trim();
+            const filters = text ? { $or: [{ name: { $contains: text } }, { original_name: { $contains: text } }] } : {};
+            const result = await getShelfTitleList({ filters, pageNumber: 1, pageSize: 20 });
             candidates.value =
                 result.status === StatusCodes.SUCCESS
                     ? (result.data.titles ?? []).filter((title) => title.id !== props.data?.id).map((title) => ({ value: title.id, label: `${title.name}${title.year ? ` (${title.year})` : ''} #${title.id}` }))
@@ -92,10 +97,23 @@ const handleCloseDialog = () => {
     emit('close');
 };
 
+const initData = async () => {
+    keptName.value = props.data?.name ?? '';
+    if (!keptName.value && props.data?.id) {
+        try {
+            const result = await getShelfTitleById({ id: props.data.id });
+            if (result.status === StatusCodes.SUCCESS) keptName.value = result.data.title?.name ?? '';
+        } catch {
+            keptName.value = '';
+        }
+    }
+    handleSearch(keptName.value);
+};
+
 watch(
     () => dialogVisible.value,
     (isOpen) => {
-        if (isOpen) handleSearch(props.data?.name ?? '');
+        if (isOpen) initData();
     },
     { immediate: true },
 );

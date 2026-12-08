@@ -8,8 +8,9 @@
             <FormItem name="status" :label="$t('shelf.components.edit_shelf_value_map_dialog.form.status.label')">
                 <ARadioGroup v-model:value="form.status" button-style="solid" option-type="button" :options="options.status ?? []" />
             </FormItem>
+            <!-- @standard-exception code.rawEnumCompare: compares the user's own radio choice in this form (mapped needs a dictionary value); no backend row field applies -->
             <FormItem v-if="form.status === 'mapped'" name="dictionary_value" :label="$t('shelf.components.edit_shelf_value_map_dialog.form.dictionary_value.label')">
-                <ASelect v-model:value="form.dictionary_value" :options="options.dictionary?.[data?.kind] ?? []" show-search option-filter-prop="label" />
+                <ASelect v-model:value="form.dictionary_value" :options="getOptionItems(options[data?.kind])" show-search option-filter-prop="label" />
             </FormItem>
         </Form>
         <template #footer>
@@ -19,10 +20,10 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, provide, ref, watch } from 'vue';
 import { Button as TinyButton } from '@opentiny/vue';
 import { RadioGroup as ARadioGroup, Select as ASelect } from 'ant-design-vue';
-import { Dialog, Form, FormItem, getI18nInstance, StatusCodes, useLoading, useMessage } from '@plugin-platform/core-ui';
+import { Dialog, filterEditableFormData, Form, FormFieldConfigKey, FormItem, getI18nInstance, getOptionItems, StatusCodes, useConfirmDialog, useLoading, useMessage, useResettableRef } from '@plugin-platform/core-ui';
 import { editShelfValueMap } from '../../api';
 
 const emit = defineEmits(['success', 'close']);
@@ -35,27 +36,42 @@ const props = defineProps({
 const i18n = getI18nInstance();
 const loading = useLoading();
 const message = useMessage();
+const confirm = useConfirmDialog();
 
 const dialogVisible = defineModel();
 const dialogRef = ref();
 const formRef = ref();
-const form = ref({ status: 'mapped', dictionary_value: null });
+
+const { state: formConfig, reset: resetFormConfig } = useResettableRef({});
+provide(FormFieldConfigKey, formConfig);
+
+const form = ref({ id: null, status: 'mapped', dictionary_value: null });
 
 const rules = computed(() => ({
     status: [{ required: true, message: i18n.global.t('shelf.components.edit_shelf_value_map_dialog.rules.status_required') }],
     dictionary_value: [{ required: true, message: i18n.global.t('shelf.components.edit_shelf_value_map_dialog.rules.dictionary_value_required') }],
 }));
 
-const handleSaveClick = async () => {
+const handleSaveClick = async (event) => {
+    event?.preventDefault();
+
     try {
         await formRef.value?.validate();
     } catch {
+        message.error(i18n.global.t('shelf.components.edit_shelf_value_map_dialog.validation_failed'));
+
+        return;
+    }
+
+    if (!(await confirm.confirm(i18n.global.t('shelf.components.edit_shelf_value_map_dialog.confirmation.title'), i18n.global.t('shelf.components.edit_shelf_value_map_dialog.confirmation.message'), { width: 500 }))) {
+        message.info(i18n.global.t('shelf.components.edit_shelf_value_map_dialog.confirmation.cancel'));
+
         return;
     }
 
     loading.show();
     try {
-        const result = await editShelfValueMap({ id: props.data.id, ...form.value });
+        const result = await editShelfValueMap(filterEditableFormData(form.value, formConfig.value));
         if (result.status === StatusCodes.SUCCESS) {
             emit('success');
             message.success(result.message);
@@ -71,13 +87,14 @@ const handleSaveClick = async () => {
 };
 
 const handleCloseDialog = () => {
+    resetFormConfig();
     emit('close');
 };
 
 watch(
     () => dialogVisible.value,
     (isOpen) => {
-        if (isOpen) form.value = { status: props.data?.status === 'pending' ? 'mapped' : props.data?.status, dictionary_value: props.data?.dictionary_value ?? null };
+        if (isOpen) form.value = { id: props.data?.id ?? null, status: props.data?.status === 'pending' ? 'mapped' : props.data?.status, dictionary_value: props.data?.dictionary_value ?? null };
     },
     { immediate: true },
 );

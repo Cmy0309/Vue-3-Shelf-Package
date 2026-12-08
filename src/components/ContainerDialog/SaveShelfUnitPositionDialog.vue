@@ -19,7 +19,7 @@
 import { computed, ref, watch } from 'vue';
 import { Button as TinyButton } from '@opentiny/vue';
 import { InputNumber as AInputNumber } from 'ant-design-vue';
-import { Dialog, Form, FormItem, getI18nInstance, StatusCodes, useLoading, useMessage } from '@plugin-platform/core-ui';
+import { Dialog, Form, FormItem, getI18nInstance, StatusCodes, useConfirmDialog, useLoading, useMessage } from '@plugin-platform/core-ui';
 import { saveShelfUnitPosition } from '../../api';
 
 const emit = defineEmits(['success', 'close']);
@@ -32,6 +32,7 @@ const props = defineProps({
 const i18n = getI18nInstance();
 const loading = useLoading();
 const message = useMessage();
+const confirm = useConfirmDialog();
 
 const dialogVisible = defineModel();
 const dialogRef = ref();
@@ -44,10 +45,22 @@ const rules = computed(() => ({
     position_minutes: [{ required: true, message: i18n.global.t('shelf.components.save_shelf_unit_position_dialog.rules.position_required') }],
 }));
 
-const handleSaveClick = async () => {
+const handleSaveClick = async (event) => {
+    event?.preventDefault();
+
     try {
         await formRef.value?.validate();
     } catch {
+        return;
+    }
+
+    if (
+        !(await confirm.confirm(i18n.global.t('shelf.components.save_shelf_unit_position_dialog.confirmation.title'), i18n.global.t('shelf.components.save_shelf_unit_position_dialog.confirmation.message'), {
+            width: 500,
+        }))
+    ) {
+        message.info(i18n.global.t('shelf.components.save_shelf_unit_position_dialog.confirmation.cancel'));
+
         return;
     }
 

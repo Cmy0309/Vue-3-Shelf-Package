@@ -17,6 +17,11 @@ export default {
             shelf_discover_view: {
                 tip_want: 'Want',
                 tip_watched: 'Watched',
+                batch_confirmation: {
+                    cancel: 'Cancelled',
+                    message: 'Update the {count} selected title(s)?',
+                    title: 'Update Titles',
+                },
                 batch_failed: 'Failed to update the titles.',
                 batch_partial: '{failed} title(s) could not be added.',
                 batch_want: 'Want to Watch ({count})',
@@ -62,10 +67,14 @@ export default {
                 },
                 next: 'Next: {label}',
                 plus_one: 'Watched the next episode',
+                plus_one_confirmation: {
+                    cancel: 'Cancelled',
+                    message: 'Mark the next episode of {name} as watched?',
+                    title: '+1 Episode',
+                },
                 plus_one_done: '{name}: one more episode watched.',
                 release_status: 'Release',
                 save_failed: 'Failed to save.',
-                search: 'Search my shelf',
                 tip_episodes: 'Episodes',
                 tip_plus_one: '+1 Episode',
                 tip_watched: 'Watched',
@@ -155,6 +164,11 @@ export default {
                     delete: 'Delete Season',
                     save: 'Save',
                 },
+                confirmation: {
+                    cancel: 'Save season cancelled',
+                    message: 'Save the season and its episodes?',
+                    title: 'Save Season',
+                },
                 delete_confirmation: {
                     cancel: 'Delete season cancelled',
                     message: "Delete this season, its episodes and everyone's episode records of it?",
@@ -185,6 +199,11 @@ export default {
                 buttons: {
                     save: 'Save',
                 },
+                confirmation: {
+                    cancel: 'Save mapping cancelled',
+                    message: 'Save the mapping?',
+                    title: 'Map Source Value',
+                },
                 form: {
                     dictionary_value: {
                         label: 'Dictionary Value',
@@ -202,6 +221,7 @@ export default {
                 },
                 save_failed: 'Failed to save the mapping.',
                 title: 'Map Source Value',
+                validation_failed: 'Please check the form.',
             },
             shelf_episode_picker_dialog: {
                 hint: 'Right-click: mark all up to here',
@@ -234,6 +254,17 @@ export default {
                 buttons: {
                     merge: 'Add to Selected Title',
                     new: 'Import as New Title',
+                },
+                card_confirmation: {
+                    cancel: 'Cancelled',
+                    message: 'Import {name} into the library?',
+                    message_shelf: 'Add {name} to your shelf?',
+                    title: 'Add Title',
+                },
+                confirmation: {
+                    cancel: 'Import cancelled',
+                    message: 'Import the title with your choice?',
+                    title: 'Import Title',
                 },
                 import_failed: 'Failed to import the title.',
                 imported: 'Title imported.',
@@ -283,6 +314,11 @@ export default {
                 buttons: {
                     send: 'Send',
                 },
+                confirmation: {
+                    cancel: 'Report cancelled',
+                    message: 'Send the release report?',
+                    title: 'Report a New Release',
+                },
                 form: {
                     reported_up_to: {
                         label: 'Released up to episode',
@@ -303,6 +339,11 @@ export default {
             save_shelf_unit_position_dialog: {
                 buttons: {
                     save: 'Save',
+                },
+                confirmation: {
+                    cancel: 'Save position cancelled',
+                    message: 'Save where you stopped?',
+                    title: 'Save Position',
                 },
                 form: {
                     length: {

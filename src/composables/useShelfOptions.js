@@ -13,10 +13,6 @@ function normaliseOptions(data) {
     return Object.fromEntries(
         Object.entries(data).map(([key, value]) => {
             if (isDictionaryGroup(value)) return [key, getOptionItems(value)];
-            // `type` is keyed by category, each entry a dictionary group.
-            if (key === 'type' && value !== null && typeof value === 'object') {
-                return [key, Object.fromEntries(Object.entries(value).map(([category, group]) => [category, getOptionItems(group)]))];
-            }
 
             return [key, value];
         }),

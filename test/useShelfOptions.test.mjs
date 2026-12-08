@@ -23,7 +23,8 @@ function load({ permissions = ['shelf_title:list'], responses = [] } = {}) {
     const useShelfOptions = factory(
         ref,
         (permission) => permissions.includes(permission),
-        (group) => group.options.map((option) => ({ label: option.label, value: option.value })),
+        // Core keeps each item as sent (conditions included).
+        (group) => group.options,
         StatusCodes,
         getShelfTitleOptions,
     );
@@ -38,8 +39,8 @@ test('dictionary groups become plain option arrays, other values are kept', asyn
                 status: StatusCodes.SUCCESS,
                 data: {
                     country: { key: 'country', depends_on: null, options: [{ label: 'Japan', value: 'jp' }] },
-                    type: { series: { key: 'type', options: [{ label: 'Anime', value: 'anime' }] } },
-                    infinite_scroll: true,
+                    type: { key: 'shelf_title_type', depends_on: ['category'], options: [{ label: 'Anime', value: 'anime', conditions: { category: 'video' } }] },
+                    category: [{ label: 'Video', value: 'video' }],
                 },
             },
         ],
@@ -49,18 +50,18 @@ test('dictionary groups become plain option arrays, other values are kept', asyn
     await loadOptions();
 
     assert.deepEqual(options.value.country, [{ label: 'Japan', value: 'jp' }]);
-    assert.deepEqual(options.value.type, { series: [{ label: 'Anime', value: 'anime' }] });
-    assert.equal(options.value.infinite_scroll, true);
+    assert.deepEqual(options.value.type, [{ label: 'Anime', value: 'anime', conditions: { category: 'video' } }]);
+    assert.deepEqual(options.value.category, [{ label: 'Video', value: 'video' }]);
 });
 
 test('the options are loaded once and shared by every caller', async () => {
-    const { useShelfOptions, requests } = load({ responses: [{ status: StatusCodes.SUCCESS, data: { infinite_scroll: false } }] });
+    const { useShelfOptions, requests } = load({ responses: [{ status: StatusCodes.SUCCESS, data: { category: [] } }] });
 
     await Promise.all([useShelfOptions().loadOptions(), useShelfOptions().loadOptions()]);
     await useShelfOptions().loadOptions();
 
     assert.equal(requests.length, 1);
-    assert.deepEqual(useShelfOptions().options.value, { infinite_scroll: false });
+    assert.deepEqual(useShelfOptions().options.value, { category: [] });
 });
 
 test('without a shelf_title permission nothing is requested', async () => {
@@ -82,10 +83,10 @@ test('a failed or empty answer is asked once more, then gives empty options', as
 });
 
 test('the retry recovers when the second answer succeeds', async () => {
-    const { useShelfOptions, requests } = load({ responses: [new Error('aborted'), { status: StatusCodes.SUCCESS, data: { infinite_scroll: true } }] });
+    const { useShelfOptions, requests } = load({ responses: [new Error('aborted'), { status: StatusCodes.SUCCESS, data: { category: [{ label: 'Video', value: 'video' }] } }] });
 
     const result = await useShelfOptions().loadOptions();
 
     assert.equal(requests.length, 2);
-    assert.deepEqual(result, { infinite_scroll: true });
+    assert.deepEqual(result, { category: [{ label: 'Video', value: 'video' }] });
 });

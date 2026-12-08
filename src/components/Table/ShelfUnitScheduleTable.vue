@@ -35,8 +35,9 @@ const STATE_COLORS = { watched: 'green', out: 'blue', upcoming: 'default', speci
 const formatRelease = (value) => {
     if (!value) return i18n.global.t('shelf.components.shelf_unit_schedule_table.no_date');
     const date = new Date(value);
+    if (date.getHours() === 0 && date.getMinutes() === 0) return i18n.global.d(date, 'short');
 
-    return i18n.global.d(date, date.getHours() === 0 && date.getMinutes() === 0 ? 'short' : 'long');
+    return i18n.global.d(date, 'long');
 };
 
 const rows = computed(() =>
