@@ -48,7 +48,7 @@ const { state: form, reset: resetForm } = useResettableRef({
     summary: '',
 });
 
-const initConfig = async () => {
+const initDataAccess = async () => {
     try {
         const result = await getShelfTitleFrontendConfig();
         if (result.status === StatusCodes.SUCCESS) {
@@ -106,7 +106,7 @@ const handleCloseDialog = () => {
 watch(
     () => dialogVisible.value,
     (isOpen) => {
-        if (isOpen) initConfig();
+        if (isOpen) initDataAccess();
     },
     { immediate: true },
 );

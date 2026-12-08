@@ -1,22 +1,22 @@
 <template>
     <div v-if="checkPermission('shelf_calendar:view')" class="shelf_calendar">
         <div class="shelf_calendar_toolbar">
-            <AButton :aria-label="$t('shelf.views.calendar.previous')" @click="move(-1)"><LeftOutlined /></AButton>
-            <AButton @click="goToday">{{ $t('shelf.views.calendar.today') }}</AButton>
-            <AButton :aria-label="$t('shelf.views.calendar.next')" @click="move(1)"><RightOutlined /></AButton>
+            <AButton :aria-label="$t('shelf.views.shelf_calendar_view.previous')" @click="move(-1)"><LeftOutlined /></AButton>
+            <AButton @click="goToday">{{ $t('shelf.views.shelf_calendar_view.today') }}</AButton>
+            <AButton :aria-label="$t('shelf.views.shelf_calendar_view.next')" @click="move(1)"><RightOutlined /></AButton>
             <strong class="shelf_calendar_range">{{ rangeText }}</strong>
             <ARadioGroup v-model:value="span" button-style="solid" @change="load">
-                <ARadioButton value="week">{{ $t('shelf.views.calendar.week') }}</ARadioButton>
-                <ARadioButton value="month">{{ $t('shelf.views.calendar.month') }}</ARadioButton>
+                <ARadioButton value="week">{{ $t('shelf.views.shelf_calendar_view.week') }}</ARadioButton>
+                <ARadioButton value="month">{{ $t('shelf.views.shelf_calendar_view.month') }}</ARadioButton>
             </ARadioGroup>
             <ARadioGroup v-model:value="scope" @change="load">
-                <ARadio value="mine">{{ $t('shelf.views.calendar.mine') }}</ARadio>
-                <ARadio value="all">{{ $t('shelf.views.calendar.all') }}</ARadio>
+                <ARadio value="mine">{{ $t('shelf.views.shelf_calendar_view.mine') }}</ARadio>
+                <ARadio value="all">{{ $t('shelf.views.shelf_calendar_view.all') }}</ARadio>
             </ARadioGroup>
         </div>
 
         <div v-loading="loading">
-            <AEmpty v-if="!loading && !days.length" :description="$t('shelf.views.calendar.empty')" />
+            <AEmpty v-if="!loading && !days.length" :description="$t('shelf.views.shelf_calendar_view.empty')" />
             <section v-for="day in days" :key="day.date" class="shelf_calendar_day" :class="{ shelf_calendar_today: day.date === todayKey }">
                 <h4>{{ formatDay(day.date) }}</h4>
                 <div class="shelf_calendar_items">
@@ -27,7 +27,7 @@
                             <strong>{{ item.title_name }}</strong>
                             <span>{{ unitLabel(item) }}</span>
                             <span class="shelf_calendar_item_time">{{ formatTime(item.release_at) }}</span>
-                            <ATag v-if="item.on_shelf" color="blue">{{ $t('shelf.views.calendar.on_shelf') }}</ATag>
+                            <ATag v-if="item.on_shelf" color="blue">{{ $t('shelf.views.shelf_calendar_view.on_shelf') }}</ATag>
                         </span>
                     </button>
                 </div>
@@ -96,7 +96,7 @@ const load = async () => {
             message.error(result.message);
         }
     } catch (error) {
-        message.error(error?.message || i18n.global.t('shelf.views.calendar.load_failed'));
+        message.error(error?.message || i18n.global.t('shelf.views.shelf_calendar_view.load_failed'));
     } finally {
         loading.value = false;
     }

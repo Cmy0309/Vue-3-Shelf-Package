@@ -7,14 +7,14 @@
                 <img v-if="candidate.poster_url" :src="candidate.poster_url" :alt="candidate.name" referrerpolicy="no-referrer" />
                 <span>
                     <strong>{{ candidate.name }}</strong>
-                    <span v-if="candidate.year"> ({{ candidate.year }})</span>
+                    <span v-if="candidate.year">({{ candidate.year }})</span>
                     <span v-if="candidate.original_name" class="shelf_import_candidate_original">{{ candidate.original_name }}</span>
                 </span>
             </ARadio>
         </ARadioGroup>
         <template #footer>
-            <TinyButton @click="handleImport('new')">{{ $t('shelf.components.import_shelf_title_dialog.buttons.new') }}</TinyButton>
-            <TinyButton type="primary" :disabled="!selectedId" @click="handleImport('merge')">{{ $t('shelf.components.import_shelf_title_dialog.buttons.merge') }}</TinyButton>
+            <TinyButton @click="handleImportClick('new')">{{ $t('shelf.components.import_shelf_title_dialog.buttons.new') }}</TinyButton>
+            <TinyButton type="primary" :disabled="!selectedId" @click="handleImportClick('merge')">{{ $t('shelf.components.import_shelf_title_dialog.buttons.merge') }}</TinyButton>
         </template>
     </Dialog>
 </template>
@@ -41,7 +41,7 @@ const dialogVisible = defineModel();
 const dialogRef = ref();
 const selectedId = ref(null);
 
-const handleImport = async (decision) => {
+const handleImportClick = async (decision) => {
     loading.show();
     try {
         const result = await importShelfTitle({

@@ -9,6 +9,7 @@
         "api": "^1.0.0"
     },
     "scripts": {
+        "test": "node --test test/*.test.mjs",
         "build": "vite build",
         "validate": "plugin-build-validate"
     },

@@ -17,6 +17,8 @@
                 <template #default="{ row }">{{ getLabelFromValue(row.status, options.status ?? []) || row.status }}</template>
             </TableColumn>
             <TableColumn field="hit_count" :title="$t('shelf.components.shelf_value_map_table.column.hit_count')" :width="90" />
+            <!-- Columns other plugins add to this table (slot shelf_value_map_table.columns). -->
+            <component v-for="pluginColumn in pluginColumns" :key="pluginColumn.id" :is="pluginColumn.payload" />
             <TableColumn field="updated_at" :title="$t('shelf.components.shelf_value_map_table.column.updated_at')" :width="190">
                 <template #default="{ row }">{{ row.updated_at ? $d(row.updated_at, 'long') : '' }}</template>
             </TableColumn>
@@ -31,12 +33,14 @@
         @apply="applyConditions"
         @clear="clearConditions"
     />
+    <!-- Dialogs of the row actions other plugins add to shelf_value_map_table.actions (slot shelf_value_map_table_modals). -->
+    <component v-for="plugin in tableModalPlugins" :key="plugin.id" :is="plugin.payload" @success="refreshTable()" />
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { IconEditor } from '@opentiny/vue-icon';
-import { checkPermission, FilterSortDrawer, getI18nInstance, getLabelFromValue, StatusCodes, Table, TableColumn, ToolBar, useFilterSort, useMessage, useTableData } from '@plugin-platform/core-ui';
+import { checkPermission, FilterSortDrawer, getI18nInstance, getLabelFromValue, StatusCodes, Table, TableColumn, ToolBar, useConfigStore, useFilterSort, useMessage, useTableData } from '@plugin-platform/core-ui';
 import { getShelfValueMapList, getShelfValueMapListMetadata } from '../../api';
 
 const tableName = 'shelf_value_map_table';
@@ -45,6 +49,7 @@ const emit = defineEmits(['edit', 'options']);
 
 const i18n = getI18nInstance();
 const message = useMessage();
+const configStore = useConfigStore();
 
 const tableRef = ref(null);
 const availableFilters = ref([]);
@@ -61,6 +66,11 @@ const { fetchData, refreshTable } = useTableData(tableRef, getShelfValueMapList,
 });
 
 filterSort.onApply = () => refreshTable(true);
+
+// Extension points of this table: shelf_value_map_table.actions (actionsSlotName), shelf_value_map_table.columns and shelf_value_map_table_modals.
+const pluginColumns = computed(() => configStore.getSlot('shelf_value_map_table.columns'));
+
+const tableModalPlugins = computed(() => configStore.getSlot('shelf_value_map_table_modals'));
 
 const baseActions = ref([
     {

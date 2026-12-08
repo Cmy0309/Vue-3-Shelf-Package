@@ -55,7 +55,25 @@ const { state: form, reset: resetForm } = useResettableRef({
     unlock_fields: [],
 });
 
-const EDITABLE = ['id', 'category', 'type', 'name', 'original_name', 'release_status', 'country', 'language', 'genres', 'first_release_date', 'end_date', 'year', 'total_units', 'length_value', 'length_unit', 'summary', 'field_sources'];
+const EDITABLE = [
+    'id',
+    'category',
+    'type',
+    'name',
+    'original_name',
+    'release_status',
+    'country',
+    'language',
+    'genres',
+    'first_release_date',
+    'end_date',
+    'year',
+    'total_units',
+    'length_value',
+    'length_unit',
+    'summary',
+    'field_sources',
+];
 
 const initData = async () => {
     loading.show();

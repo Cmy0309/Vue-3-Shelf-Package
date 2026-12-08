@@ -13,6 +13,8 @@
             <TableColumn field="status" :title="$t('shelf.components.shelf_release_report_table.column.status')" :width="110">
                 <template #default="{ row }">{{ getLabelFromValue(row.status, statusOptions) || row.status }}</template>
             </TableColumn>
+            <!-- Columns other plugins add to this table (slot shelf_release_report_table.columns). -->
+            <component v-for="pluginColumn in pluginColumns" :key="pluginColumn.id" :is="pluginColumn.payload" />
             <TableColumn field="created_at" :title="$t('shelf.components.shelf_release_report_table.column.created_at')" :width="190">
                 <template #default="{ row }">{{ row.created_at ? $d(row.created_at, 'long') : '' }}</template>
             </TableColumn>
@@ -30,10 +32,12 @@
         @apply="applyConditions"
         @clear="clearConditions"
     />
+    <!-- Dialogs of the row actions other plugins add to shelf_release_report_table.actions (slot shelf_release_report_table_modals). -->
+    <component v-for="plugin in tableModalPlugins" :key="plugin.id" :is="plugin.payload" @success="refreshTable()" />
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { IconClose, IconEyeopen, IconYes } from '@opentiny/vue-icon';
 import {
     checkPermission,
@@ -44,6 +48,7 @@ import {
     Table,
     TableColumn,
     ToolBar,
+    useConfigStore,
     useConfirmDialog,
     useFilterSort,
     useLoading,
@@ -60,6 +65,7 @@ const i18n = getI18nInstance();
 const confirm = useConfirmDialog();
 const loading = useLoading();
 const message = useMessage();
+const configStore = useConfigStore();
 
 const tableRef = ref(null);
 const availableFilters = ref([]);
@@ -77,7 +83,12 @@ const { fetchData, refreshTable } = useTableData(tableRef, getShelfReleaseReport
 
 filterSort.onApply = () => refreshTable(true);
 
-const isPending = (row) => row?.status === 'pending';
+// Extension points of this table: shelf_release_report_table.actions (actionsSlotName), shelf_release_report_table.columns and shelf_release_report_table_modals.
+const pluginColumns = computed(() => configStore.getSlot('shelf_release_report_table.columns'));
+
+const tableModalPlugins = computed(() => configStore.getSlot('shelf_release_report_table_modals'));
+
+const isPending = (row) => Boolean(row?.is_pending);
 
 const baseActions = ref([
     {
@@ -94,7 +105,7 @@ const baseActions = ref([
         label: i18n.global.t('shelf.components.shelf_release_report_table.menu.accept'),
         if: () => checkPermission('shelf_release_report:handle'),
         disabled: (row) => !isPending(row),
-        onClick: (row) => handleReport(row, 'accept'),
+        onClick: (row) => handleReportClick(row, 'accept'),
         prefixIcon: IconYes(),
         group: 1,
         icon: 'CheckOutlined',
@@ -104,7 +115,7 @@ const baseActions = ref([
         label: i18n.global.t('shelf.components.shelf_release_report_table.menu.reject'),
         if: () => checkPermission('shelf_release_report:handle'),
         disabled: (row) => !isPending(row),
-        onClick: (row) => handleReport(row, 'reject'),
+        onClick: (row) => handleReportClick(row, 'reject'),
         prefixIcon: IconClose(),
         group: 2,
         icon: 'CloseOutlined',
@@ -131,8 +142,14 @@ const handleDoubleClick = ({ row }) => {
     if (checkPermission('shelf_title:view')) emit('view', row);
 };
 
-const handleReport = async (row, action) => {
-    if (!(await confirm.confirm(i18n.global.t(`shelf.components.shelf_release_report_table.action.${action}.confirmation.title`), i18n.global.t(`shelf.components.shelf_release_report_table.action.${action}.confirmation.message`, { count: row.reported_up_to }), { width: 500 }))) {
+const handleReportClick = async (row, action) => {
+    if (
+        !(await confirm.confirm(
+            i18n.global.t(`shelf.components.shelf_release_report_table.action.${action}.confirmation.title`),
+            i18n.global.t(`shelf.components.shelf_release_report_table.action.${action}.confirmation.message`, { count: row.reported_up_to }),
+            { width: 500 },
+        ))
+    ) {
         message.info(i18n.global.t(`shelf.components.shelf_release_report_table.action.${action}.confirmation.cancel`));
 
         return;

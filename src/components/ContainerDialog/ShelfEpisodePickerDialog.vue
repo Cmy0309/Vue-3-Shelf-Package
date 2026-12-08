@@ -1,15 +1,15 @@
 <template>
     <!-- Tick episodes of a title from My Shelf, without opening its page. Same grid and requests as the title page. -->
-    <Dialog v-model="dialogVisible" :title="data?.name ?? $t('shelf.components.episode_picker_dialog.title')" width="720px" @close="handleClose">
+    <Dialog v-model="dialogVisible" :title="data?.name ?? $t('shelf.components.shelf_episode_picker_dialog.title')" width="720px" @close="handleCloseDialog">
         <div v-loading="loading">
-            <div v-if="progress" class="shelf_episode_picker_progress">{{ $t('shelf.components.episode_picker_dialog.progress', progress) }}</div>
+            <div v-if="progress" class="shelf_episode_picker_progress">{{ $t('shelf.components.shelf_episode_picker_dialog.progress', progress) }}</div>
             <ATabs v-if="seasons.length" v-model:activeKey="seasonTab" size="small">
                 <ATabPane v-for="season in seasons" :key="season.id" :tab="seasonLabel(season)">
                     <UnitGrid :units="season.units" :logs="currentLogs" :editable="canEdit" legend @toggle="handleToggle" @mark-up-to="handleMarkUpTo" />
                 </ATabPane>
             </ATabs>
-            <AEmpty v-else-if="!loading" :description="$t('shelf.components.episode_picker_dialog.no_episodes')" />
-            <div class="shelf_episode_picker_hint">{{ $t('shelf.components.episode_picker_dialog.hint') }}</div>
+            <AEmpty v-else-if="!loading" :description="$t('shelf.components.shelf_episode_picker_dialog.no_episodes')" />
+            <div class="shelf_episode_picker_hint">{{ $t('shelf.components.shelf_episode_picker_dialog.hint') }}</div>
         </div>
     </Dialog>
 </template>
@@ -21,7 +21,7 @@ import { checkPermission, Dialog, getI18nInstance, StatusCodes, useMessage } fro
 import UnitGrid from '../Poster/UnitGrid.vue';
 import { getShelfTitleById, markShelfUnitsUpTo, startShelfRun, toggleShelfUnit } from '../../api';
 
-const emit = defineEmits(['success']);
+const emit = defineEmits(['success', 'close']);
 
 const props = defineProps({
     // The My Shelf card: { id, name }.
@@ -37,9 +37,6 @@ const loading = ref(false);
 const seasons = ref([]);
 const record = ref(null);
 const seasonTab = ref(null);
-// Something was ticked: My Shelf reloads when the dialog closes.
-const changed = ref(false);
-
 const canEdit = computed(() => checkPermission('shelf_record:edit'));
 
 const runId = computed(() => record.value?.user_title?.current_run_id ?? null);
@@ -50,9 +47,9 @@ const currentLogs = computed(() => (runId.value ? (record.value?.logs?.[runId.va
 
 const progress = computed(() => (currentRun.value ? { count: currentRun.value.progress.progress_count, total: currentRun.value.progress.progress_total } : null));
 
-const seasonLabel = (season) => season.name || i18n.global.t('shelf.views.title_detail.season', { no: season.season_no });
+const seasonLabel = (season) => season.name || i18n.global.t('shelf.components.shelf_episode_picker_dialog.season', { no: season.season_no });
 
-const load = async () => {
+const initData = async () => {
     if (!props.data?.id) return;
     loading.value = true;
     try {
@@ -67,7 +64,7 @@ const load = async () => {
             message.error(result.message);
         }
     } catch (error) {
-        message.error(error?.message || i18n.global.t('shelf.components.episode_picker_dialog.load_failed'));
+        message.error(error?.message || i18n.global.t('shelf.components.shelf_episode_picker_dialog.load_failed'));
     } finally {
         loading.value = false;
     }
@@ -79,13 +76,14 @@ const send = async (request, payload) => {
         const result = await request(payload);
         if (result.status === StatusCodes.SUCCESS) {
             if (result.data?.record !== undefined) record.value = result.data.record;
-            changed.value = true;
+            // Something was ticked: My Shelf reloads.
+            emit('success');
 
             return true;
         }
         message.error(result.message);
     } catch (error) {
-        message.error(error?.message || i18n.global.t('shelf.components.episode_picker_dialog.save_failed'));
+        message.error(error?.message || i18n.global.t('shelf.components.shelf_episode_picker_dialog.save_failed'));
     } finally {
         loading.value = false;
     }
@@ -111,9 +109,8 @@ const handleMarkUpTo = async (unit) => {
     if (id) await send(markShelfUnitsUpTo, { run_id: id, unit_id: unit.id });
 };
 
-const handleClose = () => {
-    if (changed.value) emit('success');
-    changed.value = false;
+const handleCloseDialog = () => {
+    emit('close');
 };
 
 watch(
@@ -122,8 +119,7 @@ watch(
         if (!visible) return;
         seasons.value = [];
         record.value = null;
-        changed.value = false;
-        load();
+        initData();
     },
     { immediate: true },
 );

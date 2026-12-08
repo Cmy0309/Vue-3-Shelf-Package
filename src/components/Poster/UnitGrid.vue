@@ -28,7 +28,10 @@
     </div>
     <!-- What the cell colours mean. -->
     <div v-if="legend" class="shelf_unit_grid_legend">
-        <span v-for="item in LEGEND" :key="item"><i :class="`shelf_unit_grid_swatch shelf_unit_grid_swatch_${item}`" />{{ $t(`shelf.components.unit_grid.legend.${item}`) }}</span>
+        <span v-for="item in LEGEND" :key="item">
+            <i :class="`shelf_unit_grid_swatch shelf_unit_grid_swatch_${item}`" />
+            {{ $t(`shelf.components.unit_grid.legend.${item}`) }}
+        </span>
     </div>
 </template>
 

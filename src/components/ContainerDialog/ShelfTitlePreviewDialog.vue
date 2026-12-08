@@ -1,6 +1,6 @@
 <template>
     <!-- A Discover card as its data source describes it. Nothing is saved until the user adds it. -->
-    <Dialog ref="dialogRef" v-model="dialogVisible" :title="preview?.name ?? $t('shelf.components.title_preview_dialog.title')" width="760px" @close="emit('close')">
+    <Dialog ref="dialogRef" v-model="dialogVisible" :title="preview?.name ?? $t('shelf.components.shelf_title_preview_dialog.title')" width="760px" @close="handleCloseDialog">
         <div v-loading="loading">
             <div v-if="preview" class="shelf_title_preview">
                 <div class="shelf_title_preview_head">
@@ -13,27 +13,27 @@
                             <ATag v-if="preview.year">{{ preview.year }}</ATag>
                             <ATag v-if="preview.country">{{ label(preview.country, options.country) }}</ATag>
                             <ATag v-if="preview.release_status" :color="preview.release_status === 'ongoing' ? 'green' : 'default'">{{ label(preview.release_status, options.release_status) }}</ATag>
-                            <ATag v-if="minutes">{{ $t('shelf.views.title_detail.minutes', { count: minutes }) }}</ATag>
+                            <ATag v-if="minutes">{{ $t('shelf.components.shelf_title_preview_dialog.minutes', { count: minutes }) }}</ATag>
                             <ATag v-for="genre in preview.genres" :key="genre" color="purple">{{ genre }}</ATag>
                         </div>
-                        <div v-if="preview.first_release_date" class="shelf_title_preview_muted">{{ $t('shelf.components.title_preview_dialog.first_release', { date: preview.first_release_date }) }}</div>
+                        <div v-if="preview.first_release_date" class="shelf_title_preview_muted">{{ $t('shelf.components.shelf_title_preview_dialog.first_release', { date: preview.first_release_date }) }}</div>
                         <p v-if="preview.summary" class="shelf_title_preview_summary">{{ preview.summary }}</p>
                     </div>
                 </div>
 
-                <template v-if="preview.seasons?.length && preview.type !== 'movie'">
-                    <h4>{{ $t('shelf.components.title_preview_dialog.seasons') }}</h4>
+                <template v-if="preview.has_seasons">
+                    <h4>{{ $t('shelf.components.shelf_title_preview_dialog.seasons') }}</h4>
                     <ul class="shelf_title_preview_seasons">
                         <li v-for="season in preview.seasons" :key="season.season_no">
-                            <strong>{{ season.name || $t('shelf.components.title_preview_dialog.season_no', { no: season.season_no }) }}</strong>
-                            <span v-if="season.unit_count"> · {{ $t('shelf.components.title_preview_dialog.units', { count: season.unit_count }) }}</span>
-                            <span v-if="season.first_release_date" class="shelf_title_preview_muted"> · {{ season.first_release_date }}</span>
+                            <strong>{{ season.name || $t('shelf.components.shelf_title_preview_dialog.season_no', { no: season.season_no }) }}</strong>
+                            <span v-if="season.unit_count">· {{ $t('shelf.components.shelf_title_preview_dialog.units', { count: season.unit_count }) }}</span>
+                            <span v-if="season.first_release_date" class="shelf_title_preview_muted">· {{ season.first_release_date }}</span>
                         </li>
                     </ul>
                 </template>
 
                 <template v-if="preview.credits?.length">
-                    <h4>{{ $t('shelf.components.title_preview_dialog.credits') }}</h4>
+                    <h4>{{ $t('shelf.components.shelf_title_preview_dialog.credits') }}</h4>
                     <div class="shelf_title_preview_credits">
                         <div v-for="(credit, index) in preview.credits" :key="index" class="shelf_title_preview_credit">
                             <AAvatar :src="credit.image_url" :size="40">{{ (credit.name ?? '?').slice(0, 1) }}</AAvatar>
@@ -46,16 +46,16 @@
                 </template>
 
                 <div class="shelf_title_preview_source">
-                    <span>{{ $t('shelf.components.title_preview_dialog.source', { provider: preview.provider_label }) }}</span>
-                    <a v-if="preview.external_url" :href="preview.external_url" target="_blank" rel="noopener noreferrer">{{ $t('shelf.components.title_preview_dialog.open_source') }}</a>
+                    <span>{{ $t('shelf.components.shelf_title_preview_dialog.source', { provider: preview.provider_label }) }}</span>
+                    <a v-if="preview.external_url" :href="preview.external_url" target="_blank" rel="noopener noreferrer">{{ $t('shelf.components.shelf_title_preview_dialog.open_source') }}</a>
                     <div v-if="preview.attribution?.notice" class="shelf_title_preview_muted">{{ preview.attribution.notice }}</div>
                 </div>
             </div>
         </div>
         <template v-if="canImport" #footer>
-            <TinyButton :disabled="!preview" @click="emit('import', null)">{{ $t('shelf.components.title_preview_dialog.buttons.add') }}</TinyButton>
-            <TinyButton :disabled="!preview" @click="emit('import', 'completed')">{{ $t('shelf.components.title_preview_dialog.buttons.watched') }}</TinyButton>
-            <TinyButton type="primary" :disabled="!preview" @click="emit('import', 'interested')">{{ $t('shelf.components.title_preview_dialog.buttons.want') }}</TinyButton>
+            <TinyButton :disabled="!preview" @click="emit('import', null)">{{ $t('shelf.components.shelf_title_preview_dialog.buttons.add') }}</TinyButton>
+            <TinyButton :disabled="!preview" @click="emit('import', 'completed')">{{ $t('shelf.components.shelf_title_preview_dialog.buttons.watched') }}</TinyButton>
+            <TinyButton type="primary" :disabled="!preview" @click="emit('import', 'interested')">{{ $t('shelf.components.shelf_title_preview_dialog.buttons.want') }}</TinyButton>
         </template>
     </Dialog>
 </template>
@@ -84,6 +84,10 @@ const canImport = computed(() => checkPermission('shelf_title:import'));
 const minutes = computed(() => (props.preview?.length_value && props.preview?.length_unit === 'second' ? Math.round(props.preview.length_value / 60) : null));
 
 const label = (value, options) => getLabelFromValue(value, options ?? []) || value;
+
+const handleCloseDialog = () => {
+    emit('close');
+};
 
 defineExpose({ close: () => dialogRef.value?.close() });
 </script>

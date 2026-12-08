@@ -1,46 +1,73 @@
 <template>
     <div v-if="checkPermission('shelf_discover:view')" class="shelf_discover">
         <div class="shelf_discover_toolbar">
-            <AInputSearch v-model:value="keyword" allow-clear enter-button :placeholder="$t('shelf.views.discover.search')" style="max-width: 420px" @search="handleSearch" />
-            <ACheckbox v-if="canImport" v-model:checked="selecting">{{ $t('shelf.views.discover.select') }}</ACheckbox>
+            <AInputSearch v-model:value="keyword" allow-clear enter-button :placeholder="$t('shelf.views.shelf_discover_view.search')" style="max-width: 420px" @search="handleSearch" />
+            <ACheckbox v-if="canImport" v-model:checked="selecting">{{ $t('shelf.views.shelf_discover_view.select') }}</ACheckbox>
             <template v-if="selecting && selected.length">
-                <AButton @click="handleBatch('interested')">{{ $t('shelf.views.discover.batch_want', { count: selected.length }) }}</AButton>
-                <AButton type="primary" @click="handleBatch('completed')">{{ $t('shelf.views.discover.batch_watched', { count: selected.length }) }}</AButton>
+                <AButton @click="handleBatchClick('interested')">{{ $t('shelf.views.shelf_discover_view.batch_want', { count: selected.length }) }}</AButton>
+                <AButton type="primary" @click="handleBatchClick('completed')">{{ $t('shelf.views.shelf_discover_view.batch_watched', { count: selected.length }) }}</AButton>
             </template>
         </div>
 
         <ATabs v-model:activeKey="tab" @change="handleTabChange">
-            <ATabPane v-if="searching" key="search" :tab="$t('shelf.views.discover.tabs.search')" />
-            <ATabPane v-for="item in TABS" :key="item" :tab="$t(`shelf.views.discover.tabs.${item}`)" />
+            <ATabPane v-if="searching" key="search" :tab="$t('shelf.views.shelf_discover_view.tabs.search')" />
+            <ATabPane v-for="item in TABS" :key="item" :tab="$t(`shelf.views.shelf_discover_view.tabs.${item}`)" />
         </ATabs>
 
         <div v-if="tab !== 'search' && tab !== 'library' && tab !== 'trending'" class="shelf_discover_filters">
-            <AInputNumber v-if="tab === 'year' || tab === 'anime_season'" v-model:value="params.year" :min="1900" :max="2100" :placeholder="$t('shelf.views.discover.year')" @change="reload" />
+            <AInputNumber v-if="tab === 'year' || tab === 'anime_season'" v-model:value="params.year" :min="1900" :max="2100" :placeholder="$t('shelf.views.shelf_discover_view.year')" @change="reload" />
             <ASelect v-if="tab === 'anime_season'" v-model:value="params.season" :options="seasonOptions" style="width: 120px" @change="reload" />
-            <ASelect v-if="tab === 'year'" v-model:value="params.country" :options="options.country ?? []" allow-clear show-search option-filter-prop="label" style="width: 180px" :placeholder="$t('shelf.views.discover.country')" @change="reload" />
-            <ASelect v-if="tab !== 'anime_season'" v-model:value="params.type" :options="options.type_all ?? []" allow-clear style="width: 140px" :placeholder="$t('shelf.views.discover.type')" @change="reload" />
+            <ASelect
+                v-if="tab === 'year'"
+                v-model:value="params.country"
+                :options="options.country ?? []"
+                allow-clear
+                show-search
+                option-filter-prop="label"
+                style="width: 180px"
+                :placeholder="$t('shelf.views.shelf_discover_view.country')"
+                @change="reload"
+            />
+            <ASelect
+                v-if="tab !== 'anime_season'"
+                v-model:value="params.type"
+                :options="options.type_all ?? []"
+                allow-clear
+                style="width: 140px"
+                :placeholder="$t('shelf.views.shelf_discover_view.type')"
+                @change="reload"
+            />
         </div>
 
         <!-- Only the tab's content scrolls (and loads more); the search, tabs and filters stay in place. -->
         <div class="shelf_discover_body">
-            <AAlert v-if="errors.length" type="warning" show-icon closable class="shelf_discover_alert" :message="$t('shelf.views.discover.provider_errors', { providers: errors.join(', ') })" />
+            <AAlert v-if="errors.length" type="warning" show-icon closable class="shelf_discover_alert" :message="$t('shelf.views.shelf_discover_view.provider_errors', { providers: errors.join(', ') })" />
 
             <template v-if="tab === 'search' && localItems.length">
-                <h4>{{ $t('shelf.views.discover.in_library') }}</h4>
+                <h4>{{ $t('shelf.views.shelf_discover_view.in_library') }}</h4>
                 <PosterWall :items="localItems" :type-options="options.type_all" :status-options="options.user_title_status" :min-width="130" compact @open="handleOpen" />
-                <h4 class="shelf_discover_heading">{{ $t('shelf.views.discover.from_sources') }}</h4>
+                <h4 class="shelf_discover_heading">{{ $t('shelf.views.shelf_discover_view.from_sources') }}</h4>
             </template>
 
-            <PosterWall :items="items" :loading="loading" :has-more="hasMore" :infinite="options.infinite_scroll !== false" :type-options="options.type_all" :status-options="options.user_title_status" @open="handleOpen" @load-more="loadMore">
+            <PosterWall
+                :items="items"
+                :loading="loading"
+                :has-more="hasMore"
+                :infinite="options.infinite_scroll !== false"
+                :type-options="options.type_all"
+                :status-options="options.user_title_status"
+                @open="handleOpen"
+                @load-more="loadMore"
+            >
                 <template v-if="selecting" #extra="{ card }">
-                    <ACheckbox :checked="isSelected(card)" @click.stop @change="toggleSelected(card)">{{ $t('shelf.views.discover.choose') }}</ACheckbox>
+                    <ACheckbox :checked="isSelected(card)" @click.stop @change="toggleSelected(card)">{{ $t('shelf.views.shelf_discover_view.choose') }}</ACheckbox>
                 </template>
                 <template v-if="canImport" #actions="{ card }">
-                    <ATooltip v-if="!card.my" :title="$t('shelf.views.discover.tip_want')">
-                        <AButton size="small" :aria-label="$t('shelf.views.discover.want')" @click="handleImport(card, 'interested')"><PlusOutlined /></AButton>
+                    <ATooltip v-if="!card.my" :title="$t('shelf.views.shelf_discover_view.tip_want')">
+                        <AButton size="small" :aria-label="$t('shelf.views.shelf_discover_view.want')" @click="handleImport(card, 'interested')"><PlusOutlined /></AButton>
                     </ATooltip>
-                    <ATooltip v-if="card.my?.status !== 'completed'" :title="$t('shelf.views.discover.tip_watched')">
-                        <AButton size="small" :aria-label="$t('shelf.views.discover.watched')" @click="handleImport(card, 'completed')"><CheckOutlined /></AButton>
+                    <ATooltip v-if="!card.my?.is_completed" :title="$t('shelf.views.shelf_discover_view.tip_watched')">
+                        <AButton size="small" :aria-label="$t('shelf.views.shelf_discover_view.watched')" @click="handleImport(card, 'completed')"><CheckOutlined /></AButton>
                     </ATooltip>
                 </template>
             </PosterWall>
@@ -58,16 +85,24 @@
 
 <script setup>
 import { computed, reactive, ref } from 'vue';
-import { Alert as AAlert, Button as AButton, Checkbox as ACheckbox, InputNumber as AInputNumber, InputSearch as AInputSearch, Select as ASelect, TabPane as ATabPane, Tabs as ATabs, Tooltip as ATooltip } from 'ant-design-vue';
+import {
+    Alert as AAlert,
+    Button as AButton,
+    Checkbox as ACheckbox,
+    InputNumber as AInputNumber,
+    InputSearch as AInputSearch,
+    Select as ASelect,
+    TabPane as ATabPane,
+    Tabs as ATabs,
+    Tooltip as ATooltip,
+} from 'ant-design-vue';
 import { CheckOutlined, PlusOutlined } from '@ant-design/icons-vue';
 import { checkPermission, getI18nInstance, getRouterInstance, NoPermission, StatusCodes, useLoading, useMessage } from '@plugin-platform/core-ui';
 import PosterWall from '../components/Poster/PosterWall.vue';
 import ProviderAttribution from '../components/Poster/ProviderAttribution.vue';
 import ImportShelfTitleDialog from '../components/ContainerDialog/ImportShelfTitleDialog.vue';
 import ShelfTitlePreviewDialog from '../components/ContainerDialog/ShelfTitlePreviewDialog.vue';
-import { useShelfImport } from '../composables/useShelfImport';
-import { useShelfTitlePreview } from '../composables/useShelfTitlePreview';
-import { useShelfOptions } from '../composables/useShelfOptions';
+import { useShelfImport, useShelfTitlePreview, useShelfOptions } from '../composables';
 import { batchMarkShelfTitles, getShelfDiscoverList, getShelfProviderList, searchShelfProviders } from '../api';
 
 // By Year also filters by origin country.
@@ -99,7 +134,7 @@ const decisionDialog = reactive({ visible: false, data: null });
 
 const canImport = computed(() => checkPermission('shelf_title:import'));
 
-const seasonOptions = computed(() => ['winter', 'spring', 'summer', 'fall'].map((value) => ({ value, label: i18n.global.t(`shelf.views.discover.seasons.${value}`) })));
+const seasonOptions = computed(() => ['winter', 'spring', 'summer', 'fall'].map((value) => ({ value, label: i18n.global.t(`shelf.views.shelf_discover_view.seasons.${value}`) })));
 
 // Tabs and searches can overlap on a slow backend: only the latest request may write the list.
 let requestNo = 0;
@@ -124,7 +159,7 @@ const load = async (append = false) => {
             message.error(result.message);
         }
     } catch (error) {
-        if (current === requestNo) message.error(error?.message || i18n.global.t('shelf.views.discover.load_failed'));
+        if (current === requestNo) message.error(error?.message || i18n.global.t('shelf.views.shelf_discover_view.load_failed'));
     } finally {
         if (current === requestNo) loading.value = false;
     }
@@ -210,7 +245,7 @@ const toggleSelected = (card) => {
     selected.value = isSelected(card) ? selected.value.filter((item) => item.key !== card.key) : [...selected.value, card];
 };
 
-const handleBatch = async (status) => {
+const handleBatchClick = async (status) => {
     pageLoading.show();
     try {
         const result = await batchMarkShelfTitles({
@@ -219,14 +254,14 @@ const handleBatch = async (status) => {
         });
         if (result.status === StatusCodes.SUCCESS) {
             const failed = result.data.failed?.length ?? 0;
-            failed ? message.warning(i18n.global.t('shelf.views.discover.batch_partial', { failed })) : message.success(result.message);
+            failed ? message.warning(i18n.global.t('shelf.views.shelf_discover_view.batch_partial', { failed })) : message.success(result.message);
             selecting.value = false;
             reload();
         } else {
             message.error(result.message);
         }
     } catch (error) {
-        message.error(error?.message || i18n.global.t('shelf.views.discover.batch_failed'));
+        message.error(error?.message || i18n.global.t('shelf.views.shelf_discover_view.batch_failed'));
     } finally {
         pageLoading.hide();
     }

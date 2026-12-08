@@ -23,12 +23,12 @@ export function useShelfImport({ onImported, onDecision }) {
 
                 return null;
             }
-            if (result.data.status === 'needs_decision') {
+            if (result.data.needs_decision) {
                 onDecision?.({ name: result.data.name ?? card.name, refs, status, candidates: result.data.candidates ?? [] });
 
                 return 'decision';
             }
-            message.success(i18n.global.t(status ? 'shelf.components.import_shelf_title_dialog.added' : 'shelf.components.import_shelf_title_dialog.imported', { name: card.name }));
+            message.success(status ? i18n.global.t('shelf.components.import_shelf_title_dialog.added', { name: card.name }) : i18n.global.t('shelf.components.import_shelf_title_dialog.imported', { name: card.name }));
             onImported?.(result.data, card);
 
             return 'imported';
