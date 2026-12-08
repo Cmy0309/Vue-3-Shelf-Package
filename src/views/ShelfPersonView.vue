@@ -15,7 +15,7 @@
                     </div>
                 </div>
 
-                <h3>{{ $t('shelf.views.person.in_library') }}</h3>
+                <h3>{{ $t('shelf.views.shelf_person_view.in_library') }}</h3>
                 <PosterWall :items="titles" :type-options="options.type_all" :status-options="options.user_title_status" :min-width="140" @open="openTitle">
                     <template #extra="{ card }">
                         <div class="shelf_person_muted">{{ creditText(card) }}</div>
@@ -23,11 +23,11 @@
                 </PosterWall>
 
                 <template v-if="providerTitles.length">
-                    <h3 class="shelf_person_heading">{{ $t('shelf.views.person.other_works') }}</h3>
+                    <h3 class="shelf_person_heading">{{ $t('shelf.views.shelf_person_view.other_works') }}</h3>
                     <PosterWall :items="providerTitles" :type-options="options.type_all" :status-options="options.user_title_status" :min-width="140" @open="handleOpenProvider">
                         <template v-if="checkPermission('shelf_title:import')" #actions="{ card }">
-                            <AButton v-if="!card.my" size="small" :aria-label="$t('shelf.views.discover.want')" @click="handleImport(card, 'interested')"><PlusOutlined /></AButton>
-                            <AButton v-if="card.my?.status !== 'completed'" size="small" :aria-label="$t('shelf.views.discover.watched')" @click="handleImport(card, 'completed')"><CheckOutlined /></AButton>
+                            <AButton v-if="!card.my" size="small" :aria-label="$t('shelf.views.shelf_person_view.want')" @click="handleImport(card, 'interested')"><PlusOutlined /></AButton>
+                            <AButton v-if="!card.my?.is_completed" size="small" :aria-label="$t('shelf.views.shelf_person_view.watched')" @click="handleImport(card, 'completed')"><CheckOutlined /></AButton>
                         </template>
                     </PosterWall>
                 </template>
@@ -50,9 +50,7 @@ import { checkPermission, getI18nInstance, getLabelFromValue, getRouterInstance,
 import PosterWall from '../components/Poster/PosterWall.vue';
 import ImportShelfTitleDialog from '../components/ContainerDialog/ImportShelfTitleDialog.vue';
 import ShelfTitlePreviewDialog from '../components/ContainerDialog/ShelfTitlePreviewDialog.vue';
-import { useShelfImport } from '../composables/useShelfImport';
-import { useShelfTitlePreview } from '../composables/useShelfTitlePreview';
-import { useShelfOptions } from '../composables/useShelfOptions';
+import { useShelfImport, useShelfTitlePreview, useShelfOptions } from '../composables';
 import { getShelfPersonById } from '../api';
 
 const route = useRoute();
@@ -72,7 +70,7 @@ const label = (value, list) => getLabelFromValue(value, list ?? []) || value;
 
 const creditText = (card) => (card.credits ?? []).map((credit) => credit.character_name || label(credit.role, options.value.credit_role)).join(' / ');
 
-const load = async () => {
+const initData = async () => {
     if (!personId.value) return;
     pageLoading.value = true;
     try {
@@ -85,7 +83,7 @@ const load = async () => {
             message.error(result.message);
         }
     } catch (error) {
-        message.error(error?.message || i18n.global.t('shelf.views.person.load_failed'));
+        message.error(error?.message || i18n.global.t('shelf.views.shelf_person_view.load_failed'));
     } finally {
         pageLoading.value = false;
     }
@@ -132,10 +130,10 @@ const handleOpenProvider = (card) => {
     else openPreview(card);
 };
 
-watch(personId, load);
+watch(personId, initData);
 
 loadOptions();
-load();
+initData();
 </script>
 
 <style lang="scss" scoped>

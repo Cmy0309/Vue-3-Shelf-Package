@@ -4,32 +4,51 @@
         <section class="shelf_home_section">
             <!-- Toolbar selects are nodes of the filter tree, so the filter & sort panel shows and edits them too. -->
             <div class="shelf_home_toolbar">
-                <ASelect v-for="select in toolbarSelects" :key="select.key" :value="select.value" :options="select.options" allow-clear :placeholder="select.placeholder" class="shelf_home_select" @change="(value) => setSelect(select, value)" />
-                <ACheckbox v-model:checked="filters.favorite" @change="reload">{{ $t('shelf.views.home.favorite') }}</ACheckbox>
-                <AInputSearch v-model:value="filters.keyword" allow-clear :placeholder="$t('shelf.views.home.search')" class="shelf_home_search" @search="reload" />
+                <ASelect
+                    v-for="select in toolbarSelects"
+                    :key="select.key"
+                    :value="select.value"
+                    :options="select.options"
+                    allow-clear
+                    :placeholder="select.placeholder"
+                    class="shelf_home_select"
+                    @change="(value) => setSelect(select, value)"
+                />
+                <ACheckbox v-model:checked="filters.favorite" @change="reload">{{ $t('shelf.views.shelf_home_view.favorite') }}</ACheckbox>
+                <AInputSearch v-model:value="filters.keyword" allow-clear :placeholder="$t('shelf.views.shelf_home_view.search')" class="shelf_home_search" @search="reload" />
                 <ABadge :dot="filtersCount > 0 || sortsCount > 0" :offset="[-4, 4]">
                     <ToolButton icon="FilterOutlined" :tooltip="$t('core.components.tool_bar.buttons.filter')" @click="openDrawer" />
                 </ABadge>
             </div>
             <div class="shelf_home_body">
-                <PosterWall :items="records" :loading="loading" :has-more="pageNumber < totalPageNumber" :type-options="options.type_all" :status-options="options.user_title_status" :empty-text="$t('shelf.views.home.empty')" :infinite="options.infinite_scroll !== false" @open="openTitle" @load-more="loadMore">
+                <PosterWall
+                    :items="records"
+                    :loading="loading"
+                    :has-more="pageNumber < totalPageNumber"
+                    :type-options="options.type_all"
+                    :status-options="options.user_title_status"
+                    :empty-text="$t('shelf.views.shelf_home_view.empty')"
+                    :infinite="options.infinite_scroll !== false"
+                    @open="openTitle"
+                    @load-more="loadMore"
+                >
                     <template #extra="{ card }">
-                        <div v-if="card.next_unit" class="shelf_home_next">{{ $t('shelf.views.home.next', { label: unitLabel(card.next_unit) }) }}</div>
+                        <div v-if="card.next_unit" class="shelf_home_next">{{ $t('shelf.views.shelf_home_view.next', { label: unitLabel(card.next_unit) }) }}</div>
                     </template>
                     <template v-if="checkPermission('shelf_record:edit')" #footer="{ card }">
-                        <template v-if="card.my?.status !== 'completed'">
-                            <ATooltip :title="$t('shelf.views.home.tip_plus_one')">
-                                <AButton size="small" type="primary" :aria-label="$t('shelf.views.home.plus_one')" @click="handlePlusOne(card)">+1</AButton>
+                        <template v-if="!card.my?.is_completed">
+                            <ATooltip :title="$t('shelf.views.shelf_home_view.tip_plus_one')">
+                                <AButton size="small" type="primary" :aria-label="$t('shelf.views.shelf_home_view.plus_one')" @click="handlePlusOneClick(card)">+1</AButton>
                             </ATooltip>
-                            <ATooltip :title="$t('shelf.views.home.tip_episodes')">
-                                <AButton size="small" :aria-label="$t('shelf.views.home.episodes')" @click="openEpisodes(card)"><UnorderedListOutlined /></AButton>
+                            <ATooltip :title="$t('shelf.views.shelf_home_view.tip_episodes')">
+                                <AButton size="small" :aria-label="$t('shelf.views.shelf_home_view.episodes')" @click="openEpisodes(card)"><UnorderedListOutlined /></AButton>
                             </ATooltip>
-                            <ATooltip :title="$t('shelf.views.home.tip_watched')">
-                                <AButton size="small" :aria-label="$t('shelf.views.home.mark_watched')" @click="handleMarkWatched(card)"><CheckOutlined /></AButton>
+                            <ATooltip :title="$t('shelf.views.shelf_home_view.tip_watched')">
+                                <AButton size="small" :aria-label="$t('shelf.views.shelf_home_view.mark_watched')" @click="handleMarkWatchedClick(card)"><CheckOutlined /></AButton>
                             </ATooltip>
                         </template>
-                        <ATooltip v-else :title="$t('shelf.views.home.tip_episodes')">
-                            <AButton size="small" :aria-label="$t('shelf.views.home.episodes')" @click="openEpisodes(card)"><UnorderedListOutlined /></AButton>
+                        <ATooltip v-else :title="$t('shelf.views.shelf_home_view.tip_episodes')">
+                            <AButton size="small" :aria-label="$t('shelf.views.shelf_home_view.episodes')" @click="openEpisodes(card)"><UnorderedListOutlined /></AButton>
                         </ATooltip>
                     </template>
                 </PosterWall>
@@ -60,6 +79,7 @@ import {
     checkPermission,
     FilterSortDrawer,
     getI18nInstance,
+    getOptionItems,
     getRouterInstance,
     NoPermission,
     StatusCodes,
@@ -72,7 +92,7 @@ import {
 } from '@plugin-platform/core-ui';
 import PosterWall from '../components/Poster/PosterWall.vue';
 import ShelfEpisodePickerDialog from '../components/ContainerDialog/ShelfEpisodePickerDialog.vue';
-import { useShelfOptions } from '../composables/useShelfOptions';
+import { useShelfOptions } from '../composables';
 import { getShelfHomeSummary, getShelfRecordList, getShelfRecordListMetadata, markShelfTitleWatched, plusOneShelfRun } from '../api';
 
 const i18n = getI18nInstance();
@@ -103,7 +123,13 @@ const { searchParams, filtersCount, sortsCount, openDrawer, isDrawerVisible, app
 const availableFilters = ref([]);
 const availableSorts = ref([]);
 
-const filterOptions = (field, fallback) => availableFilters.value.find((item) => item.value === field)?.options ?? fallback ?? [];
+// A dictionary filter carries its options as a group ({ key, options }); the selects take the plain array.
+const filterOptions = (field, fallback) => {
+    const options = availableFilters.value.find((item) => item.value === field)?.options;
+    if (Array.isArray(options)) return options;
+
+    return options ? getOptionItems(options) : (fallback ?? []);
+};
 
 const totalCount = computed(() => Object.values(summary.value.counts ?? {}).reduce((sum, count) => sum + Number(count), 0));
 
@@ -112,10 +138,10 @@ const statusOptions = computed(() => filterOptions('status', options.value.user_
 
 const toolbarSelects = computed(() =>
     [
-        { key: 'status', field: 'status', options: statusOptions.value, placeholder: i18n.global.t('shelf.views.home.all', { count: totalCount.value }) },
-        { key: 'type', field: 'title.type', options: filterOptions('title.type', options.value.type_all), placeholder: i18n.global.t('shelf.views.home.type') },
-        { key: 'country', field: 'title.country', options: filterOptions('title.country', options.value.country), placeholder: i18n.global.t('shelf.views.home.country') },
-        { key: 'release_status', field: 'title.release_status', options: filterOptions('title.release_status', options.value.release_status), placeholder: i18n.global.t('shelf.views.home.release_status') },
+        { key: 'status', field: 'status', options: statusOptions.value, placeholder: i18n.global.t('shelf.views.shelf_home_view.all', { count: totalCount.value }) },
+        { key: 'type', field: 'title.type', options: filterOptions('title.type', options.value.type_all), placeholder: i18n.global.t('shelf.views.shelf_home_view.type') },
+        { key: 'country', field: 'title.country', options: filterOptions('title.country', options.value.country), placeholder: i18n.global.t('shelf.views.shelf_home_view.country') },
+        { key: 'release_status', field: 'title.release_status', options: filterOptions('title.release_status', options.value.release_status), placeholder: i18n.global.t('shelf.views.shelf_home_view.release_status') },
     ].map((select) => {
         // null: the panel changed the condition to one the select cannot show.
         const value = toolbarSelectValue(toolbarFilters.value[select.key], '$eq');
@@ -153,7 +179,7 @@ const loadSummary = async () => {
             message.error(result.message);
         }
     } catch (error) {
-        message.error(error?.message || i18n.global.t('shelf.views.home.load_failed'));
+        message.error(error?.message || i18n.global.t('shelf.views.shelf_home_view.load_failed'));
     }
 };
 
@@ -168,7 +194,7 @@ const loadRecords = async (append = false) => {
             message.error(result.message);
         }
     } catch (error) {
-        message.error(error?.message || i18n.global.t('shelf.views.home.load_failed'));
+        message.error(error?.message || i18n.global.t('shelf.views.shelf_home_view.load_failed'));
     } finally {
         loading.value = false;
     }
@@ -193,26 +219,30 @@ const openTitle = (card) => {
     if (card?.id && checkPermission('shelf_title:view')) router.push({ path: `/shelf_title_detail/${card.id}` });
 };
 
-const handlePlusOne = async (card) => {
+const handlePlusOneClick = async (card) => {
     pageLoading.show();
     try {
         const result = await plusOneShelfRun({ title_id: card.id });
         if (result.status === StatusCodes.SUCCESS) {
-            message.success(i18n.global.t('shelf.views.home.plus_one_done', { name: card.name }));
+            message.success(i18n.global.t('shelf.views.shelf_home_view.plus_one_done', { name: card.name }));
             refreshAll();
         } else {
             message.error(result.message);
         }
     } catch (error) {
-        message.error(error?.message || i18n.global.t('shelf.views.home.save_failed'));
+        message.error(error?.message || i18n.global.t('shelf.views.shelf_home_view.save_failed'));
     } finally {
         pageLoading.hide();
     }
 };
 
-const handleMarkWatched = async (card) => {
-    if (!(await confirm.confirm(i18n.global.t('shelf.views.home.mark_watched_confirmation.title'), i18n.global.t('shelf.views.home.mark_watched_confirmation.message', { name: card.name }), { width: 500 }))) {
-        message.info(i18n.global.t('shelf.views.home.mark_watched_confirmation.cancel'));
+const handleMarkWatchedClick = async (card) => {
+    if (
+        !(await confirm.confirm(i18n.global.t('shelf.views.shelf_home_view.mark_watched_confirmation.title'), i18n.global.t('shelf.views.shelf_home_view.mark_watched_confirmation.message', { name: card.name }), {
+            width: 500,
+        }))
+    ) {
+        message.info(i18n.global.t('shelf.views.shelf_home_view.mark_watched_confirmation.cancel'));
 
         return;
     }
@@ -226,7 +256,7 @@ const handleMarkWatched = async (card) => {
             message.error(result.message);
         }
     } catch (error) {
-        message.error(error?.message || i18n.global.t('shelf.views.home.save_failed'));
+        message.error(error?.message || i18n.global.t('shelf.views.shelf_home_view.save_failed'));
     } finally {
         pageLoading.hide();
     }

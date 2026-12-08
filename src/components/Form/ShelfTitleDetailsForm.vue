@@ -43,7 +43,12 @@
         <FormItem name="summary" :label="$t('shelf.components.shelf_title_details_form.form.summary.label')">
             <ATextarea v-model:value="form.summary" :rows="4" />
         </FormItem>
-        <FormItem v-if="lockedFields.length" name="unlock_fields" :label="$t('shelf.components.shelf_title_details_form.form.unlock_fields.label')" :tooltip="$t('shelf.components.shelf_title_details_form.form.unlock_fields.tooltip')">
+        <FormItem
+            v-if="lockedFields.length"
+            name="unlock_fields"
+            :label="$t('shelf.components.shelf_title_details_form.form.unlock_fields.label')"
+            :tooltip="$t('shelf.components.shelf_title_details_form.form.unlock_fields.tooltip')"
+        >
             <ACheckboxGroup v-model:value="form.unlock_fields" :options="lockedFields" />
         </FormItem>
     </Form>
@@ -53,7 +58,7 @@
 import { computed, inject, ref, watch } from 'vue';
 import { CheckboxGroup as ACheckboxGroup, DatePicker as ADatePicker, Input as AInput, InputNumber as AInputNumber, RadioGroup as ARadioGroup, Select as ASelect, Textarea as ATextarea } from 'ant-design-vue';
 import { Form, FormFieldConfigKey, FormItem, getI18nInstance, removeDisabledFormRules } from '@plugin-platform/core-ui';
-import { useShelfOptions } from '../../composables/useShelfOptions';
+import { useShelfOptions } from '../../composables';
 
 defineProps({
     name: { type: String, required: true },

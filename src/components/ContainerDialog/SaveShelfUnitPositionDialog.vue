@@ -1,6 +1,6 @@
 <template>
     <!-- Where you stopped inside an episode, in minutes (stored in seconds). Reaching the end marks it watched. -->
-    <Dialog ref="dialogRef" v-model="dialogVisible" width="36%" :title="$t('shelf.components.save_shelf_unit_position_dialog.title', { label: unitLabel })" @close="emit('close')">
+    <Dialog ref="dialogRef" v-model="dialogVisible" width="36%" :title="$t('shelf.components.save_shelf_unit_position_dialog.title', { label: unitLabel })" @close="handleCloseDialog">
         <Form ref="formRef" v-model="form" :rules="rules" name="save_shelf_unit_position" layout="vertical" :label-col="{ span: 24 }" :wrapper-col="{ span: 24 }">
             <FormItem name="position_minutes" :label="$t('shelf.components.save_shelf_unit_position_dialog.form.position.label')">
                 <AInputNumber v-model:value="form.position_minutes" :min="0" :max="100000" style="width: 100%" />
@@ -72,6 +72,10 @@ const handleSaveClick = async () => {
     } finally {
         loading.hide();
     }
+};
+
+const handleCloseDialog = () => {
+    emit('close');
 };
 
 watch(

@@ -29,6 +29,8 @@
                 <template #default="{ row }">{{ row.released_units }} / {{ row.total_units ?? '?' }}</template>
             </TableColumn>
             <TableColumn field="primary_provider" :title="$t('shelf.components.shelf_title_table.column.primary_provider')" :width="120" />
+            <!-- Columns other plugins add to this table (slot shelf_title_table.columns). -->
+            <component v-for="pluginColumn in pluginColumns" :key="pluginColumn.id" :is="pluginColumn.payload" />
             <TableColumn field="updated_at" :title="$t('shelf.components.shelf_title_table.column.updated_at')" :width="190">
                 <template #default="{ row }">{{ row.updated_at ? $d(row.updated_at, 'long') : '' }}</template>
             </TableColumn>
@@ -43,6 +45,8 @@
         @apply="applyConditions"
         @clear="clearConditions"
     />
+    <!-- Dialogs of the row actions other plugins add to shelf_title_table.actions (slot shelf_title_table_modals). -->
+    <component v-for="plugin in tableModalPlugins" :key="plugin.id" :is="plugin.payload" @success="refreshTable()" />
 </template>
 
 <script setup>
@@ -58,13 +62,14 @@ import {
     TableColumn,
     ToolBar,
     ToolButton,
+    useConfigStore,
     useConfirmDialog,
     useFilterSort,
     useLoading,
     useMessage,
     useTableData,
 } from '@plugin-platform/core-ui';
-import { useShelfOptions } from '../../composables/useShelfOptions';
+import { useShelfOptions } from '../../composables';
 import { deleteShelfTitle, getShelfTitleList, getShelfTitleListMetadata } from '../../api';
 
 const tableName = 'shelf_title_table';
@@ -75,6 +80,7 @@ const i18n = getI18nInstance();
 const confirm = useConfirmDialog();
 const loading = useLoading();
 const message = useMessage();
+const configStore = useConfigStore();
 const { options, loadOptions } = useShelfOptions();
 
 const tableRef = ref(null);
@@ -91,6 +97,11 @@ const { fetchData, refreshTable } = useTableData(tableRef, getShelfTitleList, {
 });
 
 filterSort.onApply = () => refreshTable(true);
+
+// Extension points of this table: shelf_title_table.actions (actionsSlotName), shelf_title_table.columns and shelf_title_table_modals.
+const pluginColumns = computed(() => configStore.getSlot('shelf_title_table.columns'));
+
+const tableModalPlugins = computed(() => configStore.getSlot('shelf_title_table_modals'));
 
 const canCreate = computed(() => checkPermission('shelf_title:create') && columnConfig.value?.abilities?.can_create === true);
 
@@ -157,7 +168,11 @@ const handleDoubleClick = ({ row }) => {
 };
 
 const handleDeleteClick = async (row) => {
-    if (!(await confirm.confirm(i18n.global.t('shelf.components.shelf_title_table.action.delete.confirmation.title'), i18n.global.t('shelf.components.shelf_title_table.action.delete.confirmation.message'), { width: 500 }))) {
+    if (
+        !(await confirm.confirm(i18n.global.t('shelf.components.shelf_title_table.action.delete.confirmation.title'), i18n.global.t('shelf.components.shelf_title_table.action.delete.confirmation.message'), {
+            width: 500,
+        }))
+    ) {
         message.info(i18n.global.t('shelf.components.shelf_title_table.action.delete.confirmation.cancel'));
 
         return;

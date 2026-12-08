@@ -1,9 +1,9 @@
 <template>
-    <Dialog ref="dialogRef" v-model="dialogVisible" width="40%" :title="$t('shelf.components.edit_shelf_value_map_dialog.title')" @close="emit('close')">
+    <Dialog ref="dialogRef" v-model="dialogVisible" width="40%" :title="$t('shelf.components.edit_shelf_value_map_dialog.title')" @close="handleCloseDialog">
         <Form ref="formRef" v-model="form" :rules="rules" name="edit_shelf_value_map" layout="vertical" :label-col="{ span: 24 }" :wrapper-col="{ span: 24 }">
             <FormItem :label="$t('shelf.components.edit_shelf_value_map_dialog.form.source.label')">
                 <strong>{{ data?.provider }} · {{ data?.external_value }}</strong>
-                <span v-if="data?.external_label"> ({{ data.external_label }})</span>
+                <span v-if="data?.external_label">({{ data.external_label }})</span>
             </FormItem>
             <FormItem name="status" :label="$t('shelf.components.edit_shelf_value_map_dialog.form.status.label')">
                 <ARadioGroup v-model:value="form.status" button-style="solid" option-type="button" :options="options.status ?? []" />
@@ -68,6 +68,10 @@ const handleSaveClick = async () => {
     } finally {
         loading.hide();
     }
+};
+
+const handleCloseDialog = () => {
+    emit('close');
 };
 
 watch(

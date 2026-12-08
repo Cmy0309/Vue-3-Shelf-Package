@@ -1,8 +1,14 @@
 <template>
     <!-- Editable episode list of one season (order = row order). Lengths are edited in minutes. -->
     <div class="shelf_unit_table_tools">
-        <AButton size="small" @click="addRow"><PlusOutlined /> {{ $t('shelf.components.shelf_unit_table.add') }}</AButton>
-        <AButton size="small" :disabled="!selectedRows.length" danger @click="removeSelected"><DeleteOutlined /> {{ $t('shelf.components.shelf_unit_table.remove', { count: selectedRows.length }) }}</AButton>
+        <AButton size="small" @click="addRow">
+            <PlusOutlined />
+            {{ $t('shelf.components.shelf_unit_table.add') }}
+        </AButton>
+        <AButton size="small" :disabled="!selectedRows.length" danger @click="removeSelected">
+            <DeleteOutlined />
+            {{ $t('shelf.components.shelf_unit_table.remove', { count: selectedRows.length }) }}
+        </AButton>
     </div>
     <div style="height: 420px">
         <tiny-grid
@@ -26,7 +32,13 @@
             <tiny-grid-column field="unit_no" :width="80" :title="$t('shelf.components.shelf_unit_table.column.unit_no')" :editor="{ component: 'input', attrs: { type: 'number', min: 0 } }" />
             <tiny-grid-column field="label" :width="90" :title="$t('shelf.components.shelf_unit_table.column.label')" :editor="{ component: 'input' }" />
             <tiny-grid-column field="name" :min-width="160" :title="$t('shelf.components.shelf_unit_table.column.name')" :editor="{ component: 'input' }" />
-            <tiny-grid-column field="variant" :width="110" :title="$t('shelf.components.shelf_unit_table.column.variant')" :editor="{ component: 'select', options: variantOptions }" :format-config="{ type: 'enum', data: variantOptions }" />
+            <tiny-grid-column
+                field="variant"
+                :width="110"
+                :title="$t('shelf.components.shelf_unit_table.column.variant')"
+                :editor="{ component: 'select', options: variantOptions }"
+                :format-config="{ type: 'enum', data: variantOptions }"
+            />
             <tiny-grid-column field="release_at" :width="190" :title="$t('shelf.components.shelf_unit_table.column.release_at')" :editor="{ component: 'input', attrs: { type: 'datetime-local' } }" />
             <tiny-grid-column field="length_minutes" :width="100" :title="$t('shelf.components.shelf_unit_table.column.length_minutes')" :editor="{ component: 'input', attrs: { type: 'number', min: 0 } }" />
         </tiny-grid>

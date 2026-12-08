@@ -1,6 +1,12 @@
 <template>
     <!-- Create or edit one season and its episodes (data.season null = new season). -->
-    <Dialog ref="dialogRef" v-model="dialogVisible" width="80%" :title="$t(form.id ? 'shelf.components.edit_shelf_season_dialog.title_edit' : 'shelf.components.edit_shelf_season_dialog.title_create')" @close="handleCloseDialog">
+    <Dialog
+        ref="dialogRef"
+        v-model="dialogVisible"
+        width="80%"
+        :title="form.id ? $t('shelf.components.edit_shelf_season_dialog.title_edit') : $t('shelf.components.edit_shelf_season_dialog.title_create')"
+        @close="handleCloseDialog"
+    >
         <ShelfSeasonDetailsForm ref="formRef" v-model="form" name="edit_shelf_season" :release-status-options="options.release_status ?? []" />
         <h4>{{ $t('shelf.components.edit_shelf_season_dialog.units') }}</h4>
         <ShelfUnitTable ref="tableRef" v-model="units" :variant-options="options.unit_variant ?? []" />
@@ -17,7 +23,7 @@ import { Button as TinyButton } from '@opentiny/vue';
 import { Dialog, FormFieldConfigKey, getI18nInstance, StatusCodes, useConfirmDialog, useLoading, useMessage, useResettableRef } from '@plugin-platform/core-ui';
 import ShelfSeasonDetailsForm from '../Form/ShelfSeasonDetailsForm.vue';
 import ShelfUnitTable from '../Table/ShelfUnitTable.vue';
-import { useShelfOptions } from '../../composables/useShelfOptions';
+import { useShelfOptions } from '../../composables';
 import { deleteShelfSeason, saveShelfSeason } from '../../api';
 
 const emit = defineEmits(['success', 'close']);
@@ -133,7 +139,11 @@ const handleSaveClick = async (event) => {
 };
 
 const handleDeleteClick = async () => {
-    if (!(await confirm.confirm(i18n.global.t('shelf.components.edit_shelf_season_dialog.delete_confirmation.title'), i18n.global.t('shelf.components.edit_shelf_season_dialog.delete_confirmation.message'), { width: 500 }))) {
+    if (
+        !(await confirm.confirm(i18n.global.t('shelf.components.edit_shelf_season_dialog.delete_confirmation.title'), i18n.global.t('shelf.components.edit_shelf_season_dialog.delete_confirmation.message'), {
+            width: 500,
+        }))
+    ) {
         message.info(i18n.global.t('shelf.components.edit_shelf_season_dialog.delete_confirmation.cancel'));
 
         return;

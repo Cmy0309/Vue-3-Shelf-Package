@@ -38,7 +38,7 @@ export function useShelfTitlePreview({ openTitle, importCard }) {
             }
             previewDialog.preview = result.data.preview;
         } catch (error) {
-            message.error(error?.message || i18n.global.t('shelf.components.title_preview_dialog.load_failed'));
+            message.error(error?.message || i18n.global.t('shelf.components.shelf_title_preview_dialog.load_failed'));
             previewDialog.visible = false;
         } finally {
             previewDialog.loading = false;

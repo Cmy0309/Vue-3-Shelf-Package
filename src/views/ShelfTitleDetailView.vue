@@ -10,27 +10,44 @@
                         <ATag v-if="title.country">{{ label(title.country, options.country) }}</ATag>
                         <ATag v-if="title.release_status" :color="title.release_status === 'ongoing' ? 'green' : 'default'">{{ label(title.release_status, options.release_status) }}</ATag>
                         <ATag v-for="genre in title.genres" :key="genre" color="purple">{{ label(genre, options.genre) }}</ATag>
-                        <ATag v-if="title.length_value && title.length_unit === 'second'">{{ $t('shelf.views.title_detail.minutes', { count: Math.round(title.length_value / 60) }) }}</ATag>
+                        <ATag v-if="title.length_value && title.length_unit === 'second'">{{ $t('shelf.views.shelf_title_detail_view.minutes', { count: Math.round(title.length_value / 60) }) }}</ATag>
                     </template>
                     <template #actions>
                         <template v-if="!record && checkPermission('shelf_record:create')">
-                            <AButton type="primary" @click="saveRecord({ status: 'interested' })"><PlusOutlined /> {{ $t('shelf.views.title_detail.want') }}</AButton>
-                            <AButton @click="handleMarkWatched"><CheckOutlined /> {{ $t('shelf.views.title_detail.watched') }}</AButton>
+                            <AButton type="primary" @click="saveRecord({ status: 'interested' })">
+                                <PlusOutlined />
+                                {{ $t('shelf.views.shelf_title_detail_view.want') }}
+                            </AButton>
+                            <AButton @click="handleMarkWatched">
+                                <CheckOutlined />
+                                {{ $t('shelf.views.shelf_title_detail_view.watched') }}
+                            </AButton>
                         </template>
                         <template v-if="record && canEditRecord">
                             <ASelect :value="record.user_title.status" :options="options.user_title_status ?? []" style="width: 130px" @change="(status) => saveRecord({ status })" />
-                            <ARate :value="(record.user_title.rating ?? 0) / 2" allow-half :aria-label="$t('shelf.views.title_detail.rating')" @change="(value) => saveRecord({ rating: value ? Math.round(value * 2) : null })" />
-                            <AButton :aria-label="$t('shelf.views.title_detail.favorite')" @click="saveRecord({ is_favorite: !record.user_title.is_favorite })">
+                            <ARate
+                                :value="(record.user_title.rating ?? 0) / 2"
+                                allow-half
+                                :aria-label="$t('shelf.views.shelf_title_detail_view.rating')"
+                                @change="(value) => saveRecord({ rating: value ? Math.round(value * 2) : null })"
+                            />
+                            <AButton :aria-label="$t('shelf.views.shelf_title_detail_view.favorite')" @click="saveRecord({ is_favorite: !record.user_title.is_favorite })">
                                 <HeartFilled v-if="record.user_title.is_favorite" style="color: #eb2f96" />
                                 <HeartOutlined v-else />
                             </AButton>
-                            <AButton v-if="record.user_title.status !== 'completed'" @click="handleMarkWatched"><CheckOutlined /> {{ $t('shelf.views.title_detail.watched') }}</AButton>
+                            <AButton v-if="!record.user_title.is_completed" @click="handleMarkWatched">
+                                <CheckOutlined />
+                                {{ $t('shelf.views.shelf_title_detail_view.watched') }}
+                            </AButton>
                         </template>
                         <ADropdown v-if="adminActions.length">
-                            <AButton><SettingOutlined /> {{ $t('shelf.views.title_detail.manage') }}</AButton>
+                            <AButton>
+                                <SettingOutlined />
+                                {{ $t('shelf.views.shelf_title_detail_view.manage') }}
+                            </AButton>
                             <template #overlay>
                                 <AMenu @click="({ key }) => handleAdminAction(key)">
-                                    <AMenuItem v-for="action in adminActions" :key="action">{{ $t(`shelf.views.title_detail.admin.${action}`) }}</AMenuItem>
+                                    <AMenuItem v-for="action in adminActions" :key="action">{{ $t(`shelf.views.shelf_title_detail_view.admin.${action}`) }}</AMenuItem>
                                 </AMenu>
                             </template>
                         </ADropdown>
@@ -41,31 +58,34 @@
                 <div v-if="title.summary" class="shelf_title_detail_summary" :class="{ shelf_title_detail_summary_folded: summaryLong && !summaryOpen }">
                     <p>{{ title.summary }}</p>
                     <AButton v-if="summaryLong" type="link" size="small" class="shelf_title_detail_summary_toggle" @click="summaryOpen = !summaryOpen">
-                        {{ $t(summaryOpen ? 'shelf.views.title_detail.summary_less' : 'shelf.views.title_detail.summary_more') }}
+                        {{ summaryOpen ? $t('shelf.views.shelf_title_detail_view.summary_less') : $t('shelf.views.shelf_title_detail_view.summary_more') }}
                     </AButton>
                 </div>
 
                 <!-- My watch runs: each rewatch is a run; the grid shows the current run. -->
                 <section v-if="record" class="shelf_title_detail_section">
                     <div class="shelf_title_detail_runs">
-                        <span>{{ $t('shelf.views.title_detail.run') }}</span>
+                        <span>{{ $t('shelf.views.shelf_title_detail_view.run') }}</span>
                         <ASelect v-model:value="runId" :options="runOptions" style="width: 220px" @change="handleRunChange" />
                         <span v-if="currentRun" class="shelf_title_detail_progress">
-                            {{ $t('shelf.views.title_detail.progress', { count: currentRun.progress.progress_count, total: currentRun.progress.progress_total, released: currentRun.progress.released_total }) }}
+                            {{ $t('shelf.views.shelf_title_detail_view.progress', { count: currentRun.progress.progress_count, total: currentRun.progress.progress_total, released: currentRun.progress.released_total }) }}
                         </span>
                         <template v-if="canEditRecord">
                             <!-- A new watch record covers the whole title or one season (e.g. only season 3). -->
                             <ADropdown :trigger="['click']">
-                                <AButton size="small"><PlusOutlined /> {{ $t('shelf.views.title_detail.new_run') }}</AButton>
+                                <AButton size="small">
+                                    <PlusOutlined />
+                                    {{ $t('shelf.views.shelf_title_detail_view.new_run') }}
+                                </AButton>
                                 <template #overlay>
                                     <AMenu @click="({ key }) => handleStartRun(key === 'all' ? null : Number(key))">
-                                        <AMenuItem key="all">{{ $t('shelf.views.title_detail.run_scope_all') }}</AMenuItem>
+                                        <AMenuItem key="all">{{ $t('shelf.views.shelf_title_detail_view.run_scope_all') }}</AMenuItem>
                                         <AMenuItem v-for="season in seasons" :key="String(season.id)">{{ seasonLabel(season) }}</AMenuItem>
                                     </AMenu>
                                 </template>
                             </ADropdown>
                             <ASelect v-if="currentRun" :value="currentRun.status" :options="options.run_status ?? []" size="small" style="width: 120px" @change="(status) => handleUpdateRun({ status })" />
-                            <AButton v-if="currentRun && checkPermission('shelf_record:delete')" size="small" danger @click="handleDeleteRun">{{ $t('shelf.views.title_detail.delete_run') }}</AButton>
+                            <AButton v-if="currentRun && checkPermission('shelf_record:delete')" size="small" danger @click="handleDeleteRun">{{ $t('shelf.views.shelf_title_detail_view.delete_run') }}</AButton>
                         </template>
                     </div>
                     <ATextarea
@@ -73,7 +93,7 @@
                         v-model:value="note"
                         :rows="2"
                         :maxlength="2000"
-                        :placeholder="$t('shelf.views.title_detail.note')"
+                        :placeholder="$t('shelf.views.shelf_title_detail_view.note')"
                         class="shelf_title_detail_note"
                         @blur="note !== (record.user_title.note ?? '') && saveRecord({ note })"
                     />
@@ -81,21 +101,24 @@
 
                 <section class="shelf_title_detail_section">
                     <div class="shelf_title_detail_heading">
-                        <h3>{{ $t('shelf.views.title_detail.episodes') }}</h3>
-                        <AButton v-if="checkPermission('shelf_title:edit')" size="small" @click="openSeasonDialog(null)"><PlusOutlined /> {{ $t('shelf.views.title_detail.add_season') }}</AButton>
-                        <AButton v-if="checkPermission('shelf_release_report:create') && seasons.length" size="small" @click="openReportDialog">{{ $t('shelf.views.title_detail.report_release') }}</AButton>
+                        <h3>{{ $t('shelf.views.shelf_title_detail_view.episodes') }}</h3>
+                        <AButton v-if="checkPermission('shelf_title:edit')" size="small" @click="openSeasonDialog(null)">
+                            <PlusOutlined />
+                            {{ $t('shelf.views.shelf_title_detail_view.add_season') }}
+                        </AButton>
+                        <AButton v-if="checkPermission('shelf_release_report:create') && seasons.length" size="small" @click="openReportDialog">{{ $t('shelf.views.shelf_title_detail_view.report_release') }}</AButton>
                     </div>
                     <ATabs v-if="seasons.length" v-model:activeKey="seasonTab">
                         <ATabPane v-for="season in seasons" :key="season.id" :tab="seasonLabel(season)">
                             <div class="shelf_title_detail_season_info">
-                                <span>{{ $t('shelf.views.title_detail.released', { count: season.released_up_to ?? 0, total: season.unit_count ?? '?' }) }}</span>
+                                <span>{{ $t('shelf.views.shelf_title_detail_view.released', { count: season.released_up_to ?? 0, total: season.unit_count ?? '?' }) }}</span>
                                 <span v-if="season.release_note">· {{ season.release_note }}</span>
                                 <span v-if="season.first_release_date">· {{ season.first_release_date }}</span>
-                                <AButton v-if="checkPermission('shelf_title:edit')" size="small" type="link" @click="openSeasonDialog(season)">{{ $t('shelf.views.title_detail.edit_season') }}</AButton>
+                                <AButton v-if="checkPermission('shelf_title:edit')" size="small" type="link" @click="openSeasonDialog(season)">{{ $t('shelf.views.shelf_title_detail_view.edit_season') }}</AButton>
                                 <ARadioGroup v-model:value="episodeView" size="small" button-style="solid" class="shelf_title_detail_view_switch">
-                                    <ARadioButton value="grid">{{ $t('shelf.views.title_detail.view_grid') }}</ARadioButton>
-                                    <ARadioButton value="schedule">{{ $t('shelf.views.title_detail.view_schedule') }}</ARadioButton>
-                                    <ARadioButton value="calendar">{{ $t('shelf.views.title_detail.view_calendar') }}</ARadioButton>
+                                    <ARadioButton value="grid">{{ $t('shelf.views.shelf_title_detail_view.view_grid') }}</ARadioButton>
+                                    <ARadioButton value="schedule">{{ $t('shelf.views.shelf_title_detail_view.view_schedule') }}</ARadioButton>
+                                    <ARadioButton value="calendar">{{ $t('shelf.views.shelf_title_detail_view.view_calendar') }}</ARadioButton>
                                 </ARadioGroup>
                             </div>
                             <UnitGrid
@@ -110,28 +133,30 @@
                             />
                             <ShelfUnitScheduleTable v-else-if="episodeView === 'schedule'" :units="season.units" :logs="currentLogs" />
                             <ShelfUnitCalendar v-else :units="season.units" :logs="currentLogs" />
-                            <div v-if="!record && checkPermission('shelf_record:create')" class="shelf_title_detail_hint">{{ $t('shelf.views.title_detail.add_first') }}</div>
+                            <div v-if="!record && checkPermission('shelf_record:create')" class="shelf_title_detail_hint">{{ $t('shelf.views.shelf_title_detail_view.add_first') }}</div>
                         </ATabPane>
                     </ATabs>
-                    <AEmpty v-else :description="$t('shelf.views.title_detail.no_episodes')" />
+                    <AEmpty v-else :description="$t('shelf.views.shelf_title_detail_view.no_episodes')" />
                 </section>
 
                 <section v-if="credits.length" class="shelf_title_detail_section">
-                    <h3>{{ $t('shelf.views.title_detail.credits') }}</h3>
+                    <h3>{{ $t('shelf.views.shelf_title_detail_view.credits') }}</h3>
                     <div class="shelf_title_detail_credits">
                         <PersonChip v-for="credit in credits" :key="credit.id" :person="credit" :role-options="options.credit_role" @open="openPerson(credit.person_id)" />
                     </div>
                 </section>
 
                 <section v-if="externalIds.length" class="shelf_title_detail_section">
-                    <h3>{{ $t('shelf.views.title_detail.sources') }}</h3>
+                    <h3>{{ $t('shelf.views.shelf_title_detail_view.sources') }}</h3>
                     <div v-for="source in externalIds" :key="source.id" class="shelf_title_detail_source">
                         <a v-if="source.url" :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.provider_label }} #{{ source.external_id }}</a>
                         <span v-else>{{ source.provider_label }} #{{ source.external_id }}</span>
-                        <ATag v-if="title.primary_provider === source.provider" color="gold">{{ $t('shelf.views.title_detail.primary') }}</ATag>
+                        <ATag v-if="title.primary_provider === source.provider" color="gold">{{ $t('shelf.views.shelf_title_detail_view.primary') }}</ATag>
                         <ATag v-if="source.sync_status" :color="source.sync_status === 'success' ? 'green' : 'red'">{{ source.sync_status }}</ATag>
-                        <span v-if="source.last_synced_at" class="shelf_title_detail_muted">{{ $d(source.last_synced_at, 'long') }}</span>
-                        <AButton v-if="checkPermission('shelf_title:sync') && title.primary_provider !== source.provider" size="small" type="link" @click="handleSetPrimary(source.provider)">{{ $t('shelf.views.title_detail.set_primary') }}</AButton>
+                        <span v-if="source.last_synced_at" class="shelf_title_detail_muted">{{ source.last_synced_at ? $d(source.last_synced_at, 'long') : '' }}</span>
+                        <AButton v-if="checkPermission('shelf_title:sync') && title.primary_provider !== source.provider" size="small" type="link" @click="handleSetPrimary(source.provider)">
+                            {{ $t('shelf.views.shelf_title_detail_view.set_primary') }}
+                        </AButton>
                     </div>
                 </section>
 
@@ -183,7 +208,7 @@ import EditShelfSeasonDialog from '../components/ContainerDialog/EditShelfSeason
 import MergeShelfTitlesDialog from '../components/ContainerDialog/MergeShelfTitlesDialog.vue';
 import ReportShelfReleaseDialog from '../components/ContainerDialog/ReportShelfReleaseDialog.vue';
 import SaveShelfUnitPositionDialog from '../components/ContainerDialog/SaveShelfUnitPositionDialog.vue';
-import { useShelfOptions } from '../composables/useShelfOptions';
+import { useShelfOptions } from '../composables';
 import {
     deleteShelfRun,
     deleteShelfTitle,
@@ -240,7 +265,7 @@ const currentLogs = computed(() => (runId.value ? (record.value?.logs?.[runId.va
 const runOptions = computed(() =>
     (record.value?.runs ?? []).map((run) => ({
         value: run.id,
-        label: [i18n.global.t('shelf.views.title_detail.run_no', { no: run.run_no }), runScopeLabel(run), label(run.status, options.value.run_status)].join(' · '),
+        label: [i18n.global.t('shelf.views.shelf_title_detail_view.run_no', { no: run.run_no }), runScopeLabel(run), label(run.status, options.value.run_status)].join(' · '),
     })),
 );
 
@@ -259,10 +284,10 @@ const adminActions = computed(() =>
 const runScopeLabel = (run) => {
     const season = run.season_id ? seasons.value.find((item) => item.id === run.season_id) : null;
 
-    return season ? seasonLabel(season) : i18n.global.t('shelf.views.title_detail.run_scope_all');
+    return season ? seasonLabel(season) : i18n.global.t('shelf.views.shelf_title_detail_view.run_scope_all');
 };
 
-const seasonLabel = (season) => season.name || i18n.global.t('shelf.views.title_detail.season', { no: season.season_no });
+const seasonLabel = (season) => season.name || i18n.global.t('shelf.views.shelf_title_detail_view.season', { no: season.season_no });
 
 const applyRecord = (value) => {
     record.value = value;
@@ -271,7 +296,7 @@ const applyRecord = (value) => {
     runId.value = value?.runs?.some((run) => run.id === runId.value) ? runId.value : current;
 };
 
-const load = async () => {
+const initData = async () => {
     if (!titleId.value) return;
     pageLoading.value = true;
     try {
@@ -292,13 +317,13 @@ const load = async () => {
             message.error(result.message);
         }
     } catch (error) {
-        message.error(error?.message || i18n.global.t('shelf.views.title_detail.load_failed'));
+        message.error(error?.message || i18n.global.t('shelf.views.shelf_title_detail_view.load_failed'));
     } finally {
         pageLoading.value = false;
     }
 };
 
-const reload = () => load();
+const reload = () => initData();
 
 /** Every record write returns { card, record }: the page takes the new record without reloading. */
 const applyResult = (data) => {
@@ -318,7 +343,7 @@ const run = async (request, payload, { success = false } = {}) => {
         }
         message.error(result.message);
     } catch (error) {
-        message.error(error?.message || i18n.global.t('shelf.views.title_detail.save_failed'));
+        message.error(error?.message || i18n.global.t('shelf.views.shelf_title_detail_view.save_failed'));
     } finally {
         loading.hide();
     }
@@ -329,8 +354,8 @@ const run = async (request, payload, { success = false } = {}) => {
 const saveRecord = (input) => run(saveShelfUserTitle, { title_id: title.value.id, ...input });
 
 const handleMarkWatched = async () => {
-    if (!(await confirm.confirm(i18n.global.t('shelf.views.title_detail.watched_confirmation.title'), i18n.global.t('shelf.views.title_detail.watched_confirmation.message'), { width: 500 }))) {
-        message.info(i18n.global.t('shelf.views.title_detail.watched_confirmation.cancel'));
+    if (!(await confirm.confirm(i18n.global.t('shelf.views.shelf_title_detail_view.watched_confirmation.title'), i18n.global.t('shelf.views.shelf_title_detail_view.watched_confirmation.message'), { width: 500 }))) {
+        message.info(i18n.global.t('shelf.views.shelf_title_detail_view.watched_confirmation.cancel'));
 
         return;
     }
@@ -347,8 +372,10 @@ const handleStartRun = async (seasonId = null) => {
 const handleUpdateRun = (input) => run(updateShelfRun, { run_id: runId.value, ...input });
 
 const handleDeleteRun = async () => {
-    if (!(await confirm.confirm(i18n.global.t('shelf.views.title_detail.delete_run_confirmation.title'), i18n.global.t('shelf.views.title_detail.delete_run_confirmation.message'), { width: 500 }))) {
-        message.info(i18n.global.t('shelf.views.title_detail.delete_run_confirmation.cancel'));
+    if (
+        !(await confirm.confirm(i18n.global.t('shelf.views.shelf_title_detail_view.delete_run_confirmation.title'), i18n.global.t('shelf.views.shelf_title_detail_view.delete_run_confirmation.message'), { width: 500 }))
+    ) {
+        message.info(i18n.global.t('shelf.views.shelf_title_detail_view.delete_run_confirmation.cancel'));
 
         return;
     }
@@ -401,8 +428,8 @@ const handleAdminAction = async (action) => {
     }
     if (action === 'sync' && (await run(syncShelfTitle, { title_id: title.value.id }, { success: true }))) reload();
     if (action === 'delete') {
-        if (!(await confirm.confirm(i18n.global.t('shelf.views.title_detail.delete_confirmation.title'), i18n.global.t('shelf.views.title_detail.delete_confirmation.message'), { width: 500 }))) {
-            message.info(i18n.global.t('shelf.views.title_detail.delete_confirmation.cancel'));
+        if (!(await confirm.confirm(i18n.global.t('shelf.views.shelf_title_detail_view.delete_confirmation.title'), i18n.global.t('shelf.views.shelf_title_detail_view.delete_confirmation.message'), { width: 500 }))) {
+            message.info(i18n.global.t('shelf.views.shelf_title_detail_view.delete_confirmation.cancel'));
 
             return;
         }
@@ -423,11 +450,11 @@ const handleFileChosen = async (event) => {
 
 watch(titleId, () => {
     title.value = null;
-    load();
+    initData();
 });
 
 loadOptions();
-load();
+initData();
 </script>
 
 <style lang="scss" scoped>
