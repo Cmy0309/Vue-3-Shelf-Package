@@ -1,5 +1,5 @@
 <template>
-    <div v-if="checkPermission('shelf_person:view')" class="shelf_person">
+    <div v-if="checkPermission('shelf_record:list')" class="shelf_person">
         <div v-loading="pageLoading">
             <template v-if="person">
                 <div class="shelf_person_header">
@@ -16,7 +16,7 @@
                 </div>
 
                 <h3>{{ $t('shelf.views.shelf_person_view.in_library') }}</h3>
-                <PosterWall :items="titles" :type-options="options.type_all" :status-options="options.user_title_status" :min-width="140" @open="openTitle">
+                <PosterWall :items="titles" :type-options="options.type" :status-options="options.user_title_status" :min-width="140" @open="openTitle">
                     <template #extra="{ card }">
                         <div class="shelf_person_muted">{{ creditText(card) }}</div>
                     </template>
@@ -24,7 +24,7 @@
 
                 <template v-if="providerTitles.length">
                     <h3 class="shelf_person_heading">{{ $t('shelf.views.shelf_person_view.other_works') }}</h3>
-                    <PosterWall :items="providerTitles" :type-options="options.type_all" :status-options="options.user_title_status" :min-width="140" @open="handleOpenProvider">
+                    <PosterWall :items="providerTitles" :type-options="options.type" :status-options="options.user_title_status" :min-width="140" @open="handleOpenProvider">
                         <template v-if="checkPermission('shelf_title:import')" #actions="{ card }">
                             <AButton v-if="!card.my" size="small" :aria-label="$t('shelf.views.shelf_person_view.want')" @click="handleImport(card, 'interested')"><PlusOutlined /></AButton>
                             <AButton v-if="!card.my?.is_completed" size="small" :aria-label="$t('shelf.views.shelf_person_view.watched')" @click="handleImport(card, 'completed')"><CheckOutlined /></AButton>
@@ -33,8 +33,18 @@
                 </template>
             </template>
         </div>
-        <ImportShelfTitleDialog v-if="checkPermission('shelf_title:import')" v-model="decisionDialog.visible" :data="decisionDialog.data" @success="handleImported" />
-        <ShelfTitlePreviewDialog ref="previewDialogRef" v-model="previewDialog.visible" :preview="previewDialog.preview" :loading="previewDialog.loading" :options="options" @import="importPreview" />
+        <!-- @standard-exception view.wiring: opened by an import whose title name matches library titles; it carries the import's refs and candidates, which the URL cannot -->
+        <ImportShelfTitleDialog v-if="checkPermission('shelf_title:import')" v-model="dialogStates.import.visible" :data="dialogStates.import.data" @success="handleImported" @close="clearRouteAction" />
+        <!-- @standard-exception view.wiring: previews another work that is not in the library yet; its refs and the loaded preview cannot be carried by the URL -->
+        <ShelfTitlePreviewDialog
+            v-if="checkPermission('shelf_discover:view')"
+            ref="previewDialogRef"
+            v-model="previewDialog.visible"
+            :preview="previewDialog.preview"
+            :loading="previewDialog.loading"
+            :options="options"
+            @import="importPreview"
+        />
     </div>
     <div v-else>
         <NoPermission />
@@ -42,11 +52,11 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { Avatar as AAvatar, Button as AButton, Tag as ATag } from 'ant-design-vue';
 import { CheckOutlined, PlusOutlined } from '@ant-design/icons-vue';
-import { checkPermission, getI18nInstance, getLabelFromValue, getRouterInstance, NoPermission, StatusCodes, useMessage } from '@plugin-platform/core-ui';
+import { checkPermission, getI18nInstance, getLabelFromValue, getRouterInstance, NoPermission, StatusCodes, useDialogManager, useMessage, useRouteActionHandler } from '@plugin-platform/core-ui';
 import PosterWall from '../components/Poster/PosterWall.vue';
 import ImportShelfTitleDialog from '../components/ContainerDialog/ImportShelfTitleDialog.vue';
 import ShelfTitlePreviewDialog from '../components/ContainerDialog/ShelfTitlePreviewDialog.vue';
@@ -64,7 +74,11 @@ const pageLoading = ref(false);
 const person = ref(null);
 const titles = ref([]);
 const providerTitles = ref([]);
-const decisionDialog = reactive({ visible: false, data: null });
+
+const { dialogStates, openImportDialog } = useDialogManager(['import']);
+
+// Both dialogs are wired by hand (see the template): no action of this page reopens from the URL.
+const { clearRouteAction } = useRouteActionHandler({});
 
 const label = (value, list) => getLabelFromValue(value, list ?? []) || value;
 
@@ -109,8 +123,7 @@ const handleImported = (data) => applyImported(data, pendingKey.value);
 const { importCard: importProviderCard } = useShelfImport({
     onImported: (data, card) => applyImported(data, card.key),
     onDecision: (data) => {
-        decisionDialog.data = data;
-        decisionDialog.visible = true;
+        openImportDialog(data);
     },
 });
 

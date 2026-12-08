@@ -1,11 +1,11 @@
 <template>
-    <div v-if="checkPermission('shelf_title:view')" class="shelf_title_detail">
+    <div v-if="checkPermission('shelf_record:list')" class="shelf_title_detail">
         <div v-loading="pageLoading">
             <template v-if="title">
                 <BannerHero :name="title.name" :subtitle="title.original_name !== title.name ? title.original_name : ''" :poster-url="title.poster_url" :banner-url="title.banner_url ?? title.backdrop_url">
                     <template #meta>
                         <ProviderRatings :items="ratings" />
-                        <ATag v-if="title.type" color="blue">{{ label(title.type, options.type_all) }}</ATag>
+                        <ATag v-if="title.type" color="blue">{{ label(title.type, options.type) }}</ATag>
                         <ATag v-if="title.year">{{ title.year }}</ATag>
                         <ATag v-if="title.country">{{ label(title.country, options.country) }}</ATag>
                         <ATag v-if="title.release_status" :color="title.release_status === 'ongoing' ? 'green' : 'default'">{{ label(title.release_status, options.release_status) }}</ATag>
@@ -164,11 +164,16 @@
             </template>
         </div>
 
-        <EditShelfTitleDialog v-if="checkPermission('shelf_title:edit')" v-model="dialogStates.edit.visible" :data="dialogStates.edit.data" @success="reload" />
+        <!-- @standard-exception view.wiring: edits the title of this page (shelf_title:edit, another resource than the page's shelf_record:list); it reloads the page, which has no table -->
+        <EditShelfTitleDialog v-if="checkPermission('shelf_title:edit')" v-model="dialogStates.edit.visible" :data="dialogStates.edit.data" @success="reload" @close="clearRouteAction" />
+        <!-- @standard-exception view.wiring: edits a season of the loaded title (shelf_title:edit); it gets the season and its episodes from this page, which the URL cannot carry -->
         <EditShelfSeasonDialog v-if="checkPermission('shelf_title:edit')" v-model="dialogStates.season.visible" :data="dialogStates.season.data" @success="reload" />
+        <!-- @standard-exception view.wiring: merges a duplicate into the title of this page (shelf_title:merge); it starts from the loaded title's name and reloads the page -->
         <MergeShelfTitlesDialog v-if="checkPermission('shelf_title:merge')" v-model="dialogStates.merge.visible" :data="dialogStates.merge.data" @success="reload" />
+        <!-- @standard-exception view.wiring: reports a release of the loaded seasons (shelf_release_report:create); the seasons come from this page, which the URL cannot carry -->
         <ReportShelfReleaseDialog v-if="checkPermission('shelf_release_report:create')" v-model="dialogStates.report.visible" :data="dialogStates.report.data" />
-        <SaveShelfUnitPositionDialog v-if="canEditRecord" v-model="dialogStates.position.visible" :data="dialogStates.position.data" @success="applyResult" />
+        <!-- @standard-exception view.wiring: saves the position inside an episode of the current watch record (shelf_record:edit); the run, episode and log come from this page -->
+        <SaveShelfUnitPositionDialog v-if="checkPermission('shelf_record:edit')" v-model="dialogStates.position.visible" :data="dialogStates.position.data" @success="applyResult" />
         <input ref="fileInputRef" type="file" accept="image/*" hidden @change="handleFileChosen" />
     </div>
     <div v-else>
@@ -195,7 +200,19 @@ import {
     Textarea as ATextarea,
 } from 'ant-design-vue';
 import { CheckOutlined, HeartFilled, HeartOutlined, PlusOutlined, SettingOutlined } from '@ant-design/icons-vue';
-import { checkPermission, getI18nInstance, getLabelFromValue, getRouterInstance, NoPermission, StatusCodes, useConfirmDialog, useDialogManager, useLoading, useMessage } from '@plugin-platform/core-ui';
+import {
+    checkPermission,
+    getI18nInstance,
+    getLabelFromValue,
+    getRouterInstance,
+    NoPermission,
+    StatusCodes,
+    useConfirmDialog,
+    useDialogManager,
+    useLoading,
+    useMessage,
+    useRouteActionHandler,
+} from '@plugin-platform/core-ui';
 import BannerHero from '../components/Poster/BannerHero.vue';
 import PersonChip from '../components/Poster/PersonChip.vue';
 import ProviderAttribution from '../components/Poster/ProviderAttribution.vue';
@@ -233,6 +250,11 @@ const loading = useLoading();
 const confirm = useConfirmDialog();
 const { options, loadOptions } = useShelfOptions();
 const { dialogStates, openEditDialog, openSeasonDialog: openSeason, openMergeDialog, openReportDialog: openReport, openPositionDialog: openPosition } = useDialogManager(['edit', 'season', 'merge', 'report', 'position']);
+
+const { clearRouteAction, setRouteAction } = useRouteActionHandler({
+    // @standard-exception view.wiring: reopens the Edit Title dialog of this page from the URL; the dialog is wired by hand (see the template)
+    edit: { permission: 'shelf_title:edit', handler: ({ id }) => openEditDialog({ id }) },
+});
 
 const titleId = computed(() => route.params.title_id ?? null);
 
@@ -420,7 +442,10 @@ const handleSetPrimary = async (provider) => {
 };
 
 const handleAdminAction = async (action) => {
-    if (action === 'edit') openEditDialog({ id: title.value.id });
+    if (action === 'edit') {
+        openEditDialog({ id: title.value.id });
+        setRouteAction('edit', title.value.id);
+    }
     if (action === 'merge') openMergeDialog({ id: title.value.id, name: title.value.name });
     if (action === 'upload_poster' || action === 'upload_banner') {
         uploadKind.value = action === 'upload_poster' ? 'poster' : 'banner';

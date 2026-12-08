@@ -88,13 +88,15 @@ const pluginColumns = computed(() => configStore.getSlot('shelf_release_report_t
 
 const tableModalPlugins = computed(() => configStore.getSlot('shelf_release_report_table_modals'));
 
-const isPending = (row) => Boolean(row?.is_pending);
-
 const baseActions = ref([
+    // @standard-exception table.rowAction: view only opens the reported title's page, which checks shelf_title:view and its own Data Access
+    // @standard-exception table.rowAbility: view only opens the reported title's page, which checks shelf_title:view and its own Data Access
+    // @standard-exception table.actionAbility: view only opens the reported title's page; the report row has no view ability of its own
     {
         code: 'view',
         label: i18n.global.t('shelf.components.shelf_release_report_table.menu.view'),
         if: () => checkPermission('shelf_title:view'),
+        disabled: () => false,
         onClick: (row) => emit('view', row),
         prefixIcon: IconEyeopen(),
         group: 1,
@@ -104,7 +106,8 @@ const baseActions = ref([
         code: 'accept',
         label: i18n.global.t('shelf.components.shelf_release_report_table.menu.accept'),
         if: () => checkPermission('shelf_release_report:handle'),
-        disabled: (row) => !isPending(row),
+        // The row ability can_accept (Data Access) enables it; a handled report (is_pending false, set by the backend) stays disabled.
+        disabled: (row) => !row?.abilities?.can_accept || !row.is_pending,
         onClick: (row) => handleReportClick(row, 'accept'),
         prefixIcon: IconYes(),
         group: 1,
@@ -114,7 +117,8 @@ const baseActions = ref([
         code: 'reject',
         label: i18n.global.t('shelf.components.shelf_release_report_table.menu.reject'),
         if: () => checkPermission('shelf_release_report:handle'),
-        disabled: (row) => !isPending(row),
+        // The row ability can_reject (Data Access) enables it; a handled report (is_pending false, set by the backend) stays disabled.
+        disabled: (row) => !row?.abilities?.can_reject || !row.is_pending,
         onClick: (row) => handleReportClick(row, 'reject'),
         prefixIcon: IconClose(),
         group: 2,

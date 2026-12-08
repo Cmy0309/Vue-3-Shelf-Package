@@ -23,7 +23,7 @@
 import { ref, watch } from 'vue';
 import { Button as TinyButton } from '@opentiny/vue';
 import { Radio as ARadio, RadioGroup as ARadioGroup } from 'ant-design-vue';
-import { Dialog, getI18nInstance, StatusCodes, useLoading, useMessage } from '@plugin-platform/core-ui';
+import { Dialog, getI18nInstance, StatusCodes, useConfirmDialog, useLoading, useMessage } from '@plugin-platform/core-ui';
 import { importShelfTitle } from '../../api';
 
 const emit = defineEmits(['success', 'close']);
@@ -36,12 +36,19 @@ const props = defineProps({
 const i18n = getI18nInstance();
 const loading = useLoading();
 const message = useMessage();
+const confirm = useConfirmDialog();
 
 const dialogVisible = defineModel();
 const dialogRef = ref();
 const selectedId = ref(null);
 
 const handleImportClick = async (decision) => {
+    if (!(await confirm.confirm(i18n.global.t('shelf.components.import_shelf_title_dialog.confirmation.title'), i18n.global.t('shelf.components.import_shelf_title_dialog.confirmation.message'), { width: 500 }))) {
+        message.info(i18n.global.t('shelf.components.import_shelf_title_dialog.confirmation.cancel'));
+
+        return;
+    }
+
     loading.show();
     try {
         const result = await importShelfTitle({

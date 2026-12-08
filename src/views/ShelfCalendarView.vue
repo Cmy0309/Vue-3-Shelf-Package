@@ -1,5 +1,5 @@
 <template>
-    <div v-if="checkPermission('shelf_calendar:view')" class="shelf_calendar">
+    <div v-if="checkPermission('shelf_record:list')" class="shelf_calendar">
         <div class="shelf_calendar_toolbar">
             <AButton :aria-label="$t('shelf.views.shelf_calendar_view.previous')" @click="move(-1)"><LeftOutlined /></AButton>
             <AButton @click="goToday">{{ $t('shelf.views.shelf_calendar_view.today') }}</AButton>
@@ -26,6 +26,7 @@
                         <span class="shelf_calendar_item_text">
                             <strong>{{ item.title_name }}</strong>
                             <span>{{ unitLabel(item) }}</span>
+                            <!-- @standard-exception format.date: the day is the column heading, so each item shows only its time of day -->
                             <span class="shelf_calendar_item_time">{{ formatTime(item.release_at) }}</span>
                             <ATag v-if="item.on_shelf" color="blue">{{ $t('shelf.views.shelf_calendar_view.on_shelf') }}</ATag>
                         </span>

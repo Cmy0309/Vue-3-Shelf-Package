@@ -25,6 +25,7 @@ const { dialogStates, openCreateDialog, openEditDialog, openMergeDialog } = useD
 const { clearRouteAction, setRouteAction } = useRouteActionHandler({
     create: { permission: 'shelf_title:create', handler: openCreateDialog },
     edit: { permission: 'shelf_title:edit', handler: ({ id }) => openEditDialog({ id }) },
+    merge: { permission: 'shelf_title:merge', handler: ({ id }) => openMergeDialog({ id }) },
 });
 
 const tableRef = ref();
@@ -41,7 +42,10 @@ const handleEdit = (row) => {
     setRouteAction('edit', row.id);
 };
 
-const handleMerge = (row) => openMergeDialog(row);
+const handleMerge = (row) => {
+    openMergeDialog(row);
+    setRouteAction('merge', row.id);
+};
 
 const handleRefreshTable = () => {
     tableRef.value?.refresh?.();

@@ -76,6 +76,7 @@ export async function previewShelfTitle(data = {}) {
     return await sendRequest('post', 'v1/shelf/previewShelfTitle', data);
 }
 
+// @standard-exception api.fileTransfer: imports a provider title by its refs (JSON: refs, status, decision), no file is sent
 export async function importShelfTitle(data = {}) {
     return await sendRequest('post', 'v1/shelf/importShelfTitle', data);
 }

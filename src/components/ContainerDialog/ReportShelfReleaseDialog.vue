@@ -19,7 +19,7 @@
 import { computed, ref, watch } from 'vue';
 import { Button as TinyButton } from '@opentiny/vue';
 import { InputNumber as AInputNumber, Select as ASelect } from 'ant-design-vue';
-import { Dialog, Form, FormItem, getI18nInstance, StatusCodes, useLoading, useMessage, useResettableRef } from '@plugin-platform/core-ui';
+import { Dialog, Form, FormItem, getI18nInstance, StatusCodes, useConfirmDialog, useLoading, useMessage, useResettableRef } from '@plugin-platform/core-ui';
 import { createShelfReleaseReport } from '../../api';
 
 const emit = defineEmits(['success', 'close']);
@@ -32,6 +32,7 @@ const props = defineProps({
 const i18n = getI18nInstance();
 const loading = useLoading();
 const message = useMessage();
+const confirm = useConfirmDialog();
 
 const dialogVisible = defineModel();
 const dialogRef = ref();
@@ -55,11 +56,19 @@ const rules = computed(() => ({
     reported_up_to: [{ required: true, message: i18n.global.t('shelf.components.report_shelf_release_dialog.rules.reported_up_to_required') }],
 }));
 
-const handleSendClick = async () => {
+const handleSendClick = async (event) => {
+    event?.preventDefault();
+
     try {
         await formRef.value?.validate();
     } catch {
         message.error(i18n.global.t('shelf.components.report_shelf_release_dialog.validation_failed'));
+
+        return;
+    }
+
+    if (!(await confirm.confirm(i18n.global.t('shelf.components.report_shelf_release_dialog.confirmation.title'), i18n.global.t('shelf.components.report_shelf_release_dialog.confirmation.message'), { width: 500 }))) {
+        message.info(i18n.global.t('shelf.components.report_shelf_release_dialog.confirmation.cancel'));
 
         return;
     }

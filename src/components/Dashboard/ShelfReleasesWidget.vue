@@ -11,6 +11,7 @@
                 <span class="shelf_releases_widget_text">
                     <strong>{{ item.title?.name }}</strong>
                     <span>{{ unitLabel(item) }}</span>
+                    <!-- @standard-exception format.date: a compact date-only tag inside a release group (today / yesterday / next 7 days); the time is not shown -->
                     <ATag :color="item.released ? 'green' : 'default'">{{ formatDate(item.release_at) }}</ATag>
                 </span>
             </button>

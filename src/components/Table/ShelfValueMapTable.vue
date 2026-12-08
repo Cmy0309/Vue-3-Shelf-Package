@@ -11,7 +11,7 @@
             <TableColumn field="external_value" :title="$t('shelf.components.shelf_value_map_table.column.external_value')" :width="180" />
             <TableColumn field="external_label" :title="$t('shelf.components.shelf_value_map_table.column.external_label')" :width="180" />
             <TableColumn field="dictionary_value" :title="$t('shelf.components.shelf_value_map_table.column.dictionary_value')" :width="160">
-                <template #default="{ row }">{{ getLabelFromValue(row.dictionary_value, options.dictionary?.[row.kind] ?? []) || row.dictionary_value }}</template>
+                <template #default="{ row }">{{ getLabelFromValue(row.dictionary_value, getOptionItems(options[row.kind])) || row.dictionary_value }}</template>
             </TableColumn>
             <TableColumn field="status" :title="$t('shelf.components.shelf_value_map_table.column.status')" :width="110">
                 <template #default="{ row }">{{ getLabelFromValue(row.status, options.status ?? []) || row.status }}</template>
@@ -40,7 +40,21 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { IconEditor } from '@opentiny/vue-icon';
-import { checkPermission, FilterSortDrawer, getI18nInstance, getLabelFromValue, StatusCodes, Table, TableColumn, ToolBar, useConfigStore, useFilterSort, useMessage, useTableData } from '@plugin-platform/core-ui';
+import {
+    checkPermission,
+    FilterSortDrawer,
+    getI18nInstance,
+    getLabelFromValue,
+    getOptionItems,
+    StatusCodes,
+    Table,
+    TableColumn,
+    ToolBar,
+    useConfigStore,
+    useFilterSort,
+    useMessage,
+    useTableData,
+} from '@plugin-platform/core-ui';
 import { getShelfValueMapList, getShelfValueMapListMetadata } from '../../api';
 
 const tableName = 'shelf_value_map_table';
@@ -72,11 +86,14 @@ const pluginColumns = computed(() => configStore.getSlot('shelf_value_map_table.
 
 const tableModalPlugins = computed(() => configStore.getSlot('shelf_value_map_table_modals'));
 
+const canRowAction = (row, action, ability) => checkPermission(`shelf_value_map:${action}`) && row?.abilities?.[ability] === true;
+
 const baseActions = ref([
     {
         code: 'edit',
         label: i18n.global.t('shelf.components.shelf_value_map_table.menu.edit'),
         if: () => checkPermission('shelf_value_map:edit'),
+        disabled: (row) => !row?.abilities?.can_edit,
         onClick: (row) => emit('edit', row),
         prefixIcon: IconEditor(),
         group: 1,
@@ -102,7 +119,9 @@ const initListMetaData = async () => {
 };
 
 const handleDoubleClick = ({ row }) => {
-    if (checkPermission('shelf_value_map:edit')) emit('edit', row);
+    if (canRowAction(row, 'edit', 'can_edit')) {
+        emit('edit', row);
+    }
 };
 
 initListMetaData();

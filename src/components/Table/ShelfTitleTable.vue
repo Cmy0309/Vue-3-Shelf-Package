@@ -16,7 +16,7 @@
             </TableColumn>
             <TableColumn field="name" :title="$t('shelf.components.shelf_title_table.column.name')" :width="260" />
             <TableColumn field="type" :title="$t('shelf.components.shelf_title_table.column.type')" :width="110">
-                <template #default="{ row }">{{ getLabelFromValue(row.type, options.type_all ?? []) || row.type }}</template>
+                <template #default="{ row }">{{ getLabelFromValue(row.type, options.type ?? []) || row.type }}</template>
             </TableColumn>
             <TableColumn field="year" :title="$t('shelf.components.shelf_title_table.column.year')" :width="80" />
             <TableColumn field="country" :title="$t('shelf.components.shelf_title_table.column.country')" :width="110">

@@ -57,7 +57,7 @@
 <script setup>
 import { computed, inject, ref, watch } from 'vue';
 import { CheckboxGroup as ACheckboxGroup, DatePicker as ADatePicker, Input as AInput, InputNumber as AInputNumber, RadioGroup as ARadioGroup, Select as ASelect, Textarea as ATextarea } from 'ant-design-vue';
-import { Form, FormFieldConfigKey, FormItem, getI18nInstance, removeDisabledFormRules } from '@plugin-platform/core-ui';
+import { evaluateRecursive, Form, FormFieldConfigKey, FormItem, getI18nInstance, removeDisabledFormRules } from '@plugin-platform/core-ui';
 import { useShelfOptions } from '../../composables';
 
 defineProps({
@@ -74,7 +74,8 @@ const { options, loadOptions } = useShelfOptions();
 // Books and music are later categories: their types come with them.
 const categoryOptions = computed(() => (options.value.category ?? []).filter((option) => option.value === 'video'));
 
-const typeOptions = computed(() => options.value.type?.[form.value?.category] ?? []);
+// Type items carry their category as conditions (dictionary depends_on): keep those of the chosen category.
+const typeOptions = computed(() => (options.value.type ?? []).filter((option) => evaluateRecursive(option.conditions, { category: form.value?.category }, option.conditions_operator || 'and')));
 
 const lengthMinutes = computed({
     get: () => (form.value?.length_value ? Math.round(form.value.length_value / 60) : null),

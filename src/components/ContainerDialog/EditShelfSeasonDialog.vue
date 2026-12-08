@@ -105,6 +105,12 @@ const handleSaveClick = async (event) => {
         return;
     }
 
+    if (!(await confirm.confirm(i18n.global.t('shelf.components.edit_shelf_season_dialog.confirmation.title'), i18n.global.t('shelf.components.edit_shelf_season_dialog.confirmation.message'), { width: 500 }))) {
+        message.info(i18n.global.t('shelf.components.edit_shelf_season_dialog.confirmation.cancel'));
+
+        return;
+    }
+
     loading.show();
 
     try {
