@@ -2,7 +2,7 @@
     <Dialog ref="dialogRef" v-model="dialogVisible" :title="$t('shelf.components.edit_shelf_title_dialog.title')" @close="handleCloseDialog">
         <ShelfTitleDetailsForm ref="formRef" v-model="form" name="edit_shelf_title" />
         <template #footer>
-            <TinyButton type="primary" @click="handleEditClick">
+            <TinyButton type="primary" :disabled="!loaded" @click="handleEditClick">
                 {{ $t('shelf.components.edit_shelf_title_dialog.buttons.edit') }}
             </TinyButton>
         </template>
@@ -75,30 +75,53 @@ const EDITABLE = [
     'field_sources',
 ];
 
-const initData = async () => {
+// Opening the dialog can start the load more than once, and a late answer must not replace a form the user has already
+// changed. A record is loaded once per opening, only the latest load fills the form, Edit stays disabled until it has,
+// and closing the dialog drops any pending answer.
+const loaded = ref(false);
+let loadSequence = 0;
+let loadedId = null;
+
+const resetLoad = () => {
+    loadSequence++;
+    loadedId = null;
+    loaded.value = false;
+    loading.hide();
+};
+
+const initData = async (id) => {
+    if (!id || id === loadedId) return;
+
+    const sequence = ++loadSequence;
+    loadedId = id;
+    loaded.value = false;
     loading.show();
 
     try {
-        const result = await getEditShelfTitleById({ id: props.data.id });
+        const result = await getEditShelfTitleById({ id });
+        if (sequence !== loadSequence || !dialogVisible.value) return;
 
         if (result.status === StatusCodes.SUCCESS) {
             const title = result.data.title ?? {};
             form.value = { ...Object.fromEntries(EDITABLE.map((field) => [field, title[field] ?? form.value[field]])), unlock_fields: [] };
             formConfig.value = resolveFormFieldConfig(result.data, formConfig.value);
+            loaded.value = true;
         } else {
             message.error(result.message);
             dialogVisible.value = false;
         }
     } catch (error) {
+        if (sequence !== loadSequence || !dialogVisible.value) return;
         message.error(error?.message || i18n.global.t('shelf.components.edit_shelf_title_dialog.load_failed'));
         dialogVisible.value = false;
     } finally {
-        loading.hide();
+        if (sequence === loadSequence) loading.hide();
     }
 };
 
 const handleEditClick = async (event) => {
     event?.preventDefault();
+    if (!loaded.value) return;
 
     try {
         await formRef.value?.validate();
@@ -137,6 +160,7 @@ const handleEditClick = async (event) => {
 };
 
 const handleCloseDialog = () => {
+    resetLoad();
     resetFormConfig();
     resetForm();
     emit('close');
@@ -145,8 +169,13 @@ const handleCloseDialog = () => {
 watch(
     () => dialogVisible.value,
     async (isOpen) => {
-        if (isOpen && props.data?.id) {
-            await initData();
+        if (!isOpen) {
+            resetLoad();
+            return;
+        }
+
+        if (props.data?.id) {
+            await initData(props.data.id);
         }
     },
     { immediate: true },
